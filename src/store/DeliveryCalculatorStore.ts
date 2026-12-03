@@ -3,7 +3,12 @@ import { createDeliveryOrder } from '@/shared/api/ky/entities/delivery-order.api
 import { apiClientV1 } from '@/shared/api/ky/instance'
 
 import { createOrderDto } from './DeliveryCalculatorStore/createOrderDto'
-import { type OrderSubmitError, toOrderSubmitError } from './DeliveryCalculatorStore/orderSubmitError'
+import {
+    getBackendReason,
+    type OrderSubmitError,
+    type RequestError,
+    toRequestError,
+} from './DeliveryCalculatorStore/requestError'
 
 export interface DeliveryPoint {
     id: string
@@ -170,7 +175,8 @@ export class DeliveryCalculatorStore {
      */
     calculatedPackageId: string | null = localStorage.getItem(CALCULATED_PACKAGE_ID_LS_KEY)
     isCalculating = false
-    calculationError: string | null = null
+    /** Why the last calculation failed; null while none failed or after the inputs changed. */
+    calculationError: RequestError | null = null
     recipient: RecipientData = EMPTY_PERSON
     sender: RecipientData = EMPTY_PERSON
     pickupAddress: AddressData = EMPTY_ADDRESS
@@ -260,16 +266,19 @@ export class DeliveryCalculatorStore {
 
     selectFromCity = (city: DeliveryPoint) => {
         this.fromCity = city
+        this.calculationError = null
         localStorage.setItem(FROM_CITY_LS_KEY, JSON.stringify(city))
     }
 
     selectToCity = (city: DeliveryPoint) => {
         this.toCity = city
+        this.calculationError = null
         localStorage.setItem(TO_CITY_LS_KEY, JSON.stringify(city))
     }
 
     selectPackageType = (packageType: PackageType) => {
         this.packageType = packageType
+        this.calculationError = null
     }
 
     setRecipient = (data: RecipientData) => {
@@ -305,9 +314,14 @@ export class DeliveryCalculatorStore {
         localStorage.setItem(PAYER_LS_KEY, value)
     }
 
-    calculateDelivery = async () => {
+    /**
+     * Calculates the tariffs for the selected route and package. Returns true only when this call produced them,
+     * so the caller moves on after a successful calculation and never on tariffs left from an earlier one.
+     * Without a package, or while a calculation is in flight, nothing is sent and the result is false.
+     */
+    calculateDelivery = async (): Promise<boolean> => {
         if (!this.packageType || this.isCalculating) {
-            return
+            return false
         }
 
         const packageId = this.packageType.id
@@ -339,16 +353,36 @@ export class DeliveryCalculatorStore {
                 })
                 .json<DeliveryCalculationResponse>()
 
+            if (!response.success) {
+                runInAction(() => {
+                    this.calculationError = { kind: 'rejected', reason: getBackendReason(response) }
+                })
+
+                return false
+            }
+
+            if (!Array.isArray(response.options)) {
+                runInAction(() => {
+                    this.calculationError = { kind: 'server' }
+                })
+
+                return false
+            }
+
             runInAction(() => {
                 this.deliveryOptions = response.options
                 this.calculatedPackageId = packageId
                 localStorage.setItem(DELIVERY_OPTIONS_LS_KEY, JSON.stringify(response.options))
                 localStorage.setItem(CALCULATED_PACKAGE_ID_LS_KEY, packageId)
             })
-        } catch {
+
+            return true
+        } catch (error) {
             runInAction(() => {
-                this.calculationError = 'Не удалось рассчитать доставку'
+                this.calculationError = toRequestError(error)
             })
+
+            return false
         } finally {
             runInAction(() => {
                 this.isCalculating = false
@@ -436,7 +470,7 @@ export class DeliveryCalculatorStore {
             return placedOrder
         } catch (error) {
             runInAction(() => {
-                this.orderSubmitError = toOrderSubmitError(error)
+                this.orderSubmitError = toRequestError(error)
             })
 
             return null
@@ -449,6 +483,10 @@ export class DeliveryCalculatorStore {
 
     resetOrderSubmitError = () => {
         this.orderSubmitError = null
+    }
+
+    resetCalculationError = () => {
+        this.calculationError = null
     }
 
     /** Starts the next order from scratch: removes the checkout data, keeps the cities. */
