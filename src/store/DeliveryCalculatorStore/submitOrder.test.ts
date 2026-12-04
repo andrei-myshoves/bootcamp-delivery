@@ -1,19 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DeliveryCalculatorStore } from '@/store/DeliveryCalculatorStore'
+import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
 
 const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 const envelope = { id: 'envelope', name: 'Конверт', length: '42', width: '36', height: '5', weight: '2' }
-
-/** Node's Request rejects the relative `/api/v1/...` URL a browser resolves against the page; resolve it the same way. */
-class BrowserLikeRequest extends Request {
-    constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(typeof input === 'string' ? new URL(input, window.location.href) : input, init)
-    }
-}
-
-const jsonResponse = (body: unknown, status = 200) =>
-    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 const createdOrder = { success: true, order: { _id: '6745f0c2a1b3c4d5e6f70812' } }
 
