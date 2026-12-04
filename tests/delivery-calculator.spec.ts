@@ -176,4 +176,48 @@ test.describe('Delivery calculator', () => {
         await expect(toCityTrigger).toContainText('Новосибирск')
         await expect(page.getByRole('button', { name: /Короб M/ })).toBeVisible()
     })
+
+    test('calculate stays disabled until a package size is selected', async ({ page }) => {
+        const calculateButton = page.getByRole('button', { name: 'Рассчитать' })
+
+        await expect(calculateButton).toBeDisabled()
+
+        await page.getByRole('button', { name: 'Выберите размер' }).click()
+        await page
+            .getByRole('dialog')
+            .getByRole('button', { name: /Короб M/ })
+            .click()
+
+        await expect(calculateButton).toBeEnabled()
+    })
+
+    test('user stays on the calculator and sees the error when the calculation fails', async ({ page }) => {
+        let calculationResponse = { status: 500, body: '{}' }
+
+        await page.route('**/delivery/calc', async route => {
+            await route.fulfill({ ...calculationResponse, contentType: 'application/json' })
+        })
+
+        await page.getByRole('button', { name: 'Выберите размер' }).click()
+        await page
+            .getByRole('dialog')
+            .getByRole('button', { name: /Короб M/ })
+            .click()
+        await page.getByRole('button', { name: 'Рассчитать' }).click()
+
+        await expect(page.getByRole('alert')).toHaveText('Не удалось рассчитать доставку. Попробуйте ещё раз')
+        await expect(page).toHaveURL('/')
+
+        calculationResponse = {
+            status: 201,
+            body: JSON.stringify({
+                success: true,
+                options: [{ id: 'express', price: 126778, days: 4, name: 'Экспресс-доставка', type: 'express' }],
+            }),
+        }
+
+        await page.getByRole('button', { name: 'Рассчитать' }).click()
+
+        await expect(page).toHaveURL('/deliverymethod')
+    })
 })
