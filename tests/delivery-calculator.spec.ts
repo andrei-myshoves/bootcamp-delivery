@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const cities = {
     success: true,
@@ -219,5 +219,50 @@ test.describe('Delivery calculator', () => {
         await page.getByRole('button', { name: 'Рассчитать' }).click()
 
         await expect(page).toHaveURL('/deliverymethod')
+    })
+
+    test.describe('tariffs of an earlier calculation', () => {
+        const calculated = {
+            success: true,
+            options: [{ id: 'express', price: 126778, days: 4, name: 'Экспресс-доставка', type: 'express' }],
+        }
+
+        /** Calculates for «Короб M», opens the delivery type step and comes back to the calculator. */
+        const calculateAndComeBack = async (page: Page) => {
+            await page.getByRole('button', { name: 'Выберите размер' }).click()
+            await page
+                .getByRole('dialog')
+                .getByRole('button', { name: /Короб M/ })
+                .click()
+            await page.getByRole('button', { name: 'Рассчитать' }).click()
+            await expect(page).toHaveURL('/deliverymethod')
+
+            await page.goBack()
+            await expect(page).toHaveURL('/')
+        }
+
+        test('are dropped when the destination city changes', async ({ page }) => {
+            await page.route('**/delivery/calc', route => route.fulfill({ status: 201, json: calculated }))
+            await calculateAndComeBack(page)
+
+            await page.getByTestId('city-select-trigger').nth(1).click()
+            await page.getByRole('dialog').getByRole('button', { name: 'Новосибирск' }).click()
+            await page.goto('/deliverymethod')
+
+            await expect(page).toHaveURL('/')
+        })
+
+        test('are not kept after a failed calculation', async ({ page }) => {
+            let calculation: { status: number; json: object } = { status: 201, json: calculated }
+            await page.route('**/delivery/calc', route => route.fulfill(calculation))
+            await calculateAndComeBack(page)
+
+            calculation = { status: 500, json: {} }
+            await page.getByRole('button', { name: 'Рассчитать' }).click()
+            await expect(page.getByRole('alert')).toBeVisible()
+            await page.goto('/deliverymethod')
+
+            await expect(page).toHaveURL('/')
+        })
     })
 })

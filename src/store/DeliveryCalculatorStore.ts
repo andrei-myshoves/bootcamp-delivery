@@ -175,6 +175,11 @@ export class DeliveryCalculatorStore {
      */
     calculatedPackageId: string | null = localStorage.getItem(CALCULATED_PACKAGE_ID_LS_KEY)
     isCalculating = false
+    /**
+     * Number of the current calculation. It changes whenever the tariffs stop matching the inputs (a new calculation
+     * or a changed city or package), so a response that arrives after such a change is recognised and ignored.
+     */
+    private calculationVersion = 0
     /** Why the last calculation failed; null while none failed or after the inputs changed. */
     calculationError: RequestError | null = null
     recipient: RecipientData = EMPTY_PERSON
@@ -265,20 +270,29 @@ export class DeliveryCalculatorStore {
     }
 
     selectFromCity = (city: DeliveryPoint) => {
+        if (city.id !== this.fromCity.id) {
+            this.resetCalculation()
+        }
+
         this.fromCity = city
-        this.calculationError = null
         localStorage.setItem(FROM_CITY_LS_KEY, JSON.stringify(city))
     }
 
     selectToCity = (city: DeliveryPoint) => {
+        if (city.id !== this.toCity.id) {
+            this.resetCalculation()
+        }
+
         this.toCity = city
-        this.calculationError = null
         localStorage.setItem(TO_CITY_LS_KEY, JSON.stringify(city))
     }
 
     selectPackageType = (packageType: PackageType) => {
+        if (packageType.id !== this.packageType?.id) {
+            this.resetCalculation()
+        }
+
         this.packageType = packageType
-        this.calculationError = null
     }
 
     setRecipient = (data: RecipientData) => {
@@ -326,8 +340,12 @@ export class DeliveryCalculatorStore {
 
         const packageId = this.packageType.id
 
+        this.resetCalculation()
         this.isCalculating = true
-        this.calculationError = null
+
+        const version = this.calculationVersion
+        // The inputs changed while the request was in flight: its result belongs to the old route or package.
+        const isOutdated = () => version !== this.calculationVersion
 
         const request: DeliveryCalculationRequest = {
             package: {
@@ -352,6 +370,10 @@ export class DeliveryCalculatorStore {
                     json: request,
                 })
                 .json<DeliveryCalculationResponse>()
+
+            if (isOutdated()) {
+                return false
+            }
 
             if (!response.success) {
                 runInAction(() => {
@@ -378,6 +400,10 @@ export class DeliveryCalculatorStore {
 
             return true
         } catch (error) {
+            if (isOutdated()) {
+                return false
+            }
+
             runInAction(() => {
                 this.calculationError = toRequestError(error)
             })
@@ -489,11 +515,24 @@ export class DeliveryCalculatorStore {
         this.calculationError = null
     }
 
-    /** Starts the next order from scratch: removes the checkout data, keeps the cities. */
-    private clearOrderDraft() {
+    /**
+     * Drops the tariffs, the chosen tariff and the calculation error: they described a calculation for other inputs.
+     * A response still in flight becomes outdated and is ignored.
+     */
+    private resetCalculation() {
+        this.calculationVersion += 1
         this.deliveryOptions = []
         this.selectedDeliveryOption = null
         this.calculatedPackageId = null
+        this.calculationError = null
+        localStorage.removeItem(DELIVERY_OPTIONS_LS_KEY)
+        localStorage.removeItem(SELECTED_DELIVERY_OPTION_LS_KEY)
+        localStorage.removeItem(CALCULATED_PACKAGE_ID_LS_KEY)
+    }
+
+    /** Starts the next order from scratch: removes the checkout data, keeps the cities. */
+    private clearOrderDraft() {
+        this.resetCalculation()
         this.recipient = EMPTY_PERSON
         this.sender = EMPTY_PERSON
         this.pickupAddress = EMPTY_ADDRESS
