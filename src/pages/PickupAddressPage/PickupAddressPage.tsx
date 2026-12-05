@@ -6,6 +6,13 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
+import { getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
+import {
+    type AddressErrors,
+    getAddressErrors,
+    isAddressValid,
+    toApartmentInput,
+} from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
 
 const PickupAddressPage = () => {
@@ -13,7 +20,7 @@ const PickupAddressPage = () => {
     const navigate = useNavigate()
     const { t } = useTranslation()
 
-    const [errors, setErrors] = useState<Record<string, string>>({})
+    const [errors, setErrors] = useState<Partial<AddressErrors>>({})
 
     const { pickupAddress, recipient, sender, selectedDeliveryOption } = deliveryCalculatorStore
 
@@ -38,7 +45,7 @@ const PickupAddressPage = () => {
     const handleApartmentChange = (event: ChangeEvent<HTMLInputElement>) => {
         deliveryCalculatorStore.setPickupAddress({
             ...pickupAddress,
-            apartment: event.target.value,
+            apartment: toApartmentInput(event.target.value),
         })
     }
 
@@ -50,28 +57,16 @@ const PickupAddressPage = () => {
     }
 
     const handleContinue = () => {
-        const newErrors: Record<string, string> = {}
+        setErrors(getAddressErrors(pickupAddress))
 
-        if (!pickupAddress.street.trim()) {
-            newErrors.street = t('pickupAddress.fillStreet')
-        }
-
-        if (!pickupAddress.house.trim()) {
-            newErrors.house = t('pickupAddress.fillHouse')
-        }
-
-        if (!pickupAddress.apartment.trim()) {
-            newErrors.apartment = t('pickupAddress.fillApartment')
-        }
-
-        setErrors(newErrors)
-
-        if (Object.keys(newErrors).length > 0) {
+        if (!isAddressValid(pickupAddress)) {
             return
         }
 
         void navigate({ to: '/delivery-address' })
     }
+
+    const errorMessages = getAddressErrorMessages(errors, t)
 
     const recipientName = `${recipient.lastName} ${recipient.firstName} ${recipient.middleName}`.trim()
     const senderName = `${sender.lastName} ${sender.firstName} ${sender.middleName}`.trim()
@@ -135,27 +130,28 @@ const PickupAddressPage = () => {
                                 onChange={handleStreetChange}
                             />
 
-                            {errors.street && <p className="text-destructive text-sm">{errors.street}</p>}
+                            {errorMessages.street && <p className="text-destructive text-sm">{errorMessages.street}</p>}
 
                             <Input
                                 label={t('pickupAddress.house')}
-                                type="number"
                                 placeholder={t('pickupAddress.housePlaceholder')}
                                 value={pickupAddress.house}
                                 onChange={handleHouseChange}
                             />
 
-                            {errors.house && <p className="text-destructive text-sm">{errors.house}</p>}
+                            {errorMessages.house && <p className="text-destructive text-sm">{errorMessages.house}</p>}
 
                             <Input
                                 label={t('pickupAddress.apartment')}
-                                type="number"
+                                inputMode="numeric"
                                 placeholder={t('pickupAddress.apartmentPlaceholder')}
                                 value={pickupAddress.apartment}
                                 onChange={handleApartmentChange}
                             />
 
-                            {errors.apartment && <p className="text-destructive text-sm">{errors.apartment}</p>}
+                            {errorMessages.apartment && (
+                                <p className="text-destructive text-sm">{errorMessages.apartment}</p>
+                            )}
 
                             <Input
                                 label={t('pickupAddress.courierNote')}

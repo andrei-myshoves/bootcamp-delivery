@@ -4,6 +4,15 @@ import { apiClientV1 } from '@/shared/api/ky/instance'
 
 import { createOrderDto } from './DeliveryCalculatorStore/createOrderDto'
 import {
+    isDeliveryOption,
+    isDeliveryPoint,
+    isPlacedOrder,
+    readStoredJson,
+    toAddressData,
+    toDeliveryOptions,
+    toRecipientData,
+} from './DeliveryCalculatorStore/storedDraft'
+import {
     getBackendReason,
     type OrderSubmitError,
     type RequestError,
@@ -168,7 +177,7 @@ export class DeliveryCalculatorStore {
     packageTypes: PackageType[] = []
     packageType: PackageType | null = null
     selectedDeliveryOption: DeliveryOption | null = null
-    deliveryOptions: DeliveryOption[] = JSON.parse(localStorage.getItem(DELIVERY_OPTIONS_LS_KEY) ?? '[]')
+    deliveryOptions: DeliveryOption[] = toDeliveryOptions(readStoredJson(DELIVERY_OPTIONS_LS_KEY)) ?? []
     /**
      * Id of the package the current tariffs were calculated for: the order's `packageId`.
      * Saved separately from `packageType`, which the calculator form does not restore after a reload.
@@ -198,50 +207,49 @@ export class DeliveryCalculatorStore {
     constructor() {
         makeAutoObservable(this)
 
-        const savedFromCity = localStorage.getItem(FROM_CITY_LS_KEY)
-        const savedToCity = localStorage.getItem(TO_CITY_LS_KEY)
+        // Every saved value is checked before use (see storedDraft): a broken or foreign one is treated as absent.
+        const savedFromCity = readStoredJson(FROM_CITY_LS_KEY)
+        const savedToCity = readStoredJson(TO_CITY_LS_KEY)
 
-        if (savedFromCity) {
-            this.fromCity = JSON.parse(savedFromCity) as DeliveryPoint
+        if (isDeliveryPoint(savedFromCity)) {
+            this.fromCity = savedFromCity
         }
 
-        if (savedToCity) {
-            this.toCity = JSON.parse(savedToCity) as DeliveryPoint
+        if (isDeliveryPoint(savedToCity)) {
+            this.toCity = savedToCity
         }
 
-        const savedLastOrder = localStorage.getItem(LAST_ORDER_LS_KEY)
+        const savedLastOrder = readStoredJson(LAST_ORDER_LS_KEY)
 
-        if (savedLastOrder) {
-            this.lastOrder = JSON.parse(savedLastOrder) as PlacedOrder
+        if (isPlacedOrder(savedLastOrder)) {
+            this.lastOrder = savedLastOrder
         }
 
-        const savedOption = localStorage.getItem(SELECTED_DELIVERY_OPTION_LS_KEY)
-        const savedRecipient = localStorage.getItem(RECIPIENT_LS_KEY)
-        const savedSender = localStorage.getItem(SENDER_LS_KEY)
-        const savedPickupAddress = localStorage.getItem(PICKUP_ADDRESS_LS_KEY)
-        const savedDeliveryAddress = localStorage.getItem(DELIVERY_ADDRESS_LS_KEY)
-        const savedLeaveAtDoor = localStorage.getItem(LEAVE_AT_DOOR_LS_KEY)
+        const savedOption = readStoredJson(SELECTED_DELIVERY_OPTION_LS_KEY)
 
-        if (savedOption) {
-            this.selectedDeliveryOption = JSON.parse(savedOption) as DeliveryOption
+        // A chosen tariff is restored only together with the tariffs it was chosen from.
+        if (isDeliveryOption(savedOption) && this.deliveryOptions.some(option => option.id === savedOption.id)) {
+            this.selectedDeliveryOption = savedOption
         }
 
-        if (savedRecipient) {
-            this.recipient = JSON.parse(savedRecipient) as RecipientData
+        // The tariffs were calculated for the saved route: when a saved city cannot be read, they no longer match it.
+        const isRouteUnreadable =
+            (localStorage.getItem(FROM_CITY_LS_KEY) !== null && !isDeliveryPoint(savedFromCity)) ||
+            (localStorage.getItem(TO_CITY_LS_KEY) !== null && !isDeliveryPoint(savedToCity))
+
+        if (isRouteUnreadable) {
+            this.resetCalculation()
         }
 
-        if (savedSender) {
-            this.sender = JSON.parse(savedSender) as RecipientData
-        }
-        if (savedPickupAddress) {
-            this.pickupAddress = JSON.parse(savedPickupAddress) as AddressData
-        }
+        this.recipient = toRecipientData(readStoredJson(RECIPIENT_LS_KEY)) ?? EMPTY_PERSON
+        this.sender = toRecipientData(readStoredJson(SENDER_LS_KEY)) ?? EMPTY_PERSON
+        this.pickupAddress = toAddressData(readStoredJson(PICKUP_ADDRESS_LS_KEY)) ?? EMPTY_ADDRESS
+        this.deliveryAddress = toAddressData(readStoredJson(DELIVERY_ADDRESS_LS_KEY)) ?? EMPTY_ADDRESS
 
-        if (savedDeliveryAddress) {
-            this.deliveryAddress = JSON.parse(savedDeliveryAddress) as AddressData
-        }
-        if (savedLeaveAtDoor) {
-            this.leaveAtDoor = JSON.parse(savedLeaveAtDoor) as boolean
+        const savedLeaveAtDoor = readStoredJson(LEAVE_AT_DOOR_LS_KEY)
+
+        if (typeof savedLeaveAtDoor === 'boolean') {
+            this.leaveAtDoor = savedLeaveAtDoor
         }
 
         const savedPayer = localStorage.getItem(PAYER_LS_KEY)
