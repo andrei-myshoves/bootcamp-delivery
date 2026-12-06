@@ -55,6 +55,20 @@ i18n.use(initReactI18next).init({
                     thirdDelivery: '3-я доставка в подарок!',
                 },
 
+                deliveryMethod: {
+                    title: 'Тип доставки',
+                    mobileTitle: 'Способ отправки',
+                    step: 'Шаг 1 из 7',
+                    selected: 'Выбран',
+                    optionsAriaLabel: 'Тарифы доставки',
+                    optionAriaLabel: '{{name}}, {{price}}, {{days}}',
+                    selectedOptionAriaLabel: '{{name}}, {{price}}, {{days}}, выбран',
+                    days_one: '{{count}} рабочий день',
+                    days_few: '{{count}} рабочих дня',
+                    days_many: '{{count}} рабочих дней',
+                    days_other: '{{count}} рабочего дня',
+                },
+
                 recipient: {
                     title: 'Получатель',
                     step: 'Шаг 2 из 7',

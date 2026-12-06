@@ -32,7 +32,8 @@ export type CheckoutPath = (typeof CHECKOUT_PATHS)[number]
 /** Whether the data a step collects is filled and valid, i.e. the user may move past it. Same rules as each page. */
 const IS_STEP_COMPLETE: Record<CheckoutPath, (state: CheckoutState) => boolean> = {
     '/': state => state.deliveryOptions.length > 0,
-    '/deliverymethod': state => state.selectedDeliveryOption !== null,
+    '/deliverymethod': ({ selectedDeliveryOption, deliveryOptions }) =>
+        selectedDeliveryOption !== null && deliveryOptions.some(({ id }) => id === selectedDeliveryOption.id),
     '/recipient': state => isPersonValid(state.recipient),
     '/sender': state => isPersonValid(state.sender),
     '/pickup-address': state => isAddressValid(state.pickupAddress),

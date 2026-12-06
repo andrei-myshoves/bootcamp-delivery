@@ -1,17 +1,23 @@
 import { observer } from 'mobx-react-lite'
-import { BusFront, ChevronLeft, ChevronRight, House, Plane } from 'lucide-react'
-
-import { Button } from '@/components/ui/button/Button'
-import { ReferralBanner } from '@/components/ui/referral-banner/ReferralBanner'
-import { useStore } from '@/hooks/useStore'
-import { formatPrice } from '@/shared/lib/order-format'
+import { BusFront, Check, ChevronLeft, ChevronRight, Plane } from 'lucide-react'
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
+import { StepProgress } from '@/components/checkout/StepProgress'
+import { Button } from '@/components/ui/button/Button'
+import { ReferralBanner } from '@/components/ui/referral-banner/ReferralBanner'
+import { useStore } from '@/hooks/useStore'
+import { formatPrice } from '@/shared/lib/order-format'
+import { cn } from '@/shared/lib/utils'
+import type { DeliveryOption } from '@/store/DeliveryCalculatorStore'
+
 import ReferalBox1 from '@/shared/assets/ReferalBox1.webp'
 import ReferalBox2 from '@/shared/assets/ReferalBox2.webp'
 import ReferalBox3 from '@/shared/assets/ReferalBox3.webp'
+
+const STEP = 1
 
 const referralImages = [
     {
@@ -31,114 +37,117 @@ const referralImages = [
     },
 ]
 
+/** Express first, the rest in the order the backend returned them. */
+const sortExpressFirst = (options: DeliveryOption[]): DeliveryOption[] =>
+    [...options].sort((a, b) => Number(b.type === 'express') - Number(a.type === 'express'))
+
+/**
+ * Step 1 «Тип доставки». Each tariff card is a single action, as the chevron in Figma shows: pressing it chooses
+ * the tariff and opens the next step. Price and term are on the card, so tariffs are compared before pressing.
+ * Coming back, the card of the chosen tariff is marked, and pressing another card replaces the choice.
+ */
 const DeliveryMethodPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
     const { t } = useTranslation()
-    const handleContinue = () => {
-        void navigate({ to: '/recipient' })
+
+    const { deliveryOptions, selectedDeliveryOption } = deliveryCalculatorStore
+    const sortedOptions = useMemo(() => sortExpressFirst(deliveryOptions), [deliveryOptions])
+
+    const handleBack = () => {
+        void navigate({ to: '/' })
     }
-    const deliveryOptions = useMemo(
-        () =>
-            [...deliveryCalculatorStore.deliveryOptions].sort((a, b) => {
-                if (a.type === 'express') return -1
-                if (b.type === 'express') return 1
-                return 0
-            }),
-        [deliveryCalculatorStore.deliveryOptions]
-    )
+
+    const handleChoose = (option: DeliveryOption) => {
+        // The store refuses a tariff that is no longer in the current list; the step then stays open.
+        if (deliveryCalculatorStore.setSelectedDeliveryOption(option)) {
+            void navigate({ to: '/recipient' })
+        }
+    }
 
     return (
         <div className="w-full max-w-5xl lg:max-w-184">
-            <div className="hidden lg:block">
-                <div className="text-muted-foreground mt-12 mb-6 flex items-center text-sm">
-                    <House className="size-4" />
-                    <ChevronRight className="mx-2 size-4">›</ChevronRight>
-                    <span className="text-black">Тип доставки</span>
-                </div>
+            <div className="mb-6 flex items-center gap-4 lg:hidden">
+                <Button
+                    variant="wrapper"
+                    className="bg-transparent"
+                    size="icon"
+                    aria-label={t('recipient.backAriaLabel')}
+                    onClick={handleBack}
+                >
+                    <ChevronLeft className="size-6" />
+                </Button>
 
-                <h1 className="mb-6 text-2xl font-bold">Тип доставки</h1>
+                <h1 className="text-2xl leading-8 font-bold">{t('deliveryMethod.mobileTitle')}</h1>
             </div>
 
-            <div className="lg:hidden">
-                <div className="mb-6 flex items-center gap-4">
-                    <Button
-                        variant="wrapper"
-                        className="bg-transparent"
-                        size="icon"
-                        aria-label="Назад"
-                        onClick={() => navigate({ to: '/' })}
-                    >
-                        <ChevronLeft className="size-6" />
-                    </Button>
+            <div className="hidden lg:mt-10 lg:mb-6 lg:flex lg:flex-col lg:gap-6">
+                <CheckoutBreadcrumbs step={STEP} />
 
-                    <h1 className="text-2xl font-bold">Способ отправки</h1>
-                </div>
+                <h1 className="text-2xl leading-8 font-bold">{t('deliveryMethod.title')}</h1>
             </div>
 
-            <div className="mb-6">
-                <p className="mb-1 text-sm">Шаг 1 из 7</p>
-
-                <div className="bg-muted h-1 overflow-hidden rounded-full">
-                    <div className="bg-progress-bar h-full w-[10%] rounded-full" />
-                </div>
+            <div className="mb-4">
+                <StepProgress label={t('deliveryMethod.step')} step={STEP} />
             </div>
 
-            <div className="space-y-3">
-                {deliveryOptions.map(option => {
-                    const isSelected = deliveryCalculatorStore.selectedDeliveryOption?.id === option.id
+            <ul aria-label={t('deliveryMethod.optionsAriaLabel')} className="flex flex-col gap-2">
+                {sortedOptions.map(option => {
+                    const isSelected = selectedDeliveryOption?.id === option.id
+                    const TariffIcon = option.type === 'express' ? Plane : BusFront
+                    const days = t('deliveryMethod.days', { count: option.days })
+                    const ariaLabelKey = isSelected
+                        ? 'deliveryMethod.selectedOptionAriaLabel'
+                        : 'deliveryMethod.optionAriaLabel'
 
                     return (
-                        <div
-                            key={option.id}
-                            className={`flex w-full items-center rounded-2xl border p-4 transition ${
-                                isSelected ? 'border-primary' : 'border-border'
-                            }`}
-                        >
+                        <li key={option.id}>
                             <button
                                 type="button"
-                                onClick={() => deliveryCalculatorStore.setSelectedDeliveryOption(option)}
-                                className="flex min-w-0 flex-1 items-center gap-4 text-left"
+                                aria-label={t(ariaLabelKey, {
+                                    name: option.name,
+                                    price: formatPrice(option.price),
+                                    days,
+                                })}
+                                onClick={() => handleChoose(option)}
+                                className={cn(
+                                    'border-border-hard bg-background flex w-full items-center gap-2 rounded-3xl border p-4 text-left transition-colors',
+                                    'hover:bg-muted active:bg-muted cursor-pointer',
+                                    'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
+                                    isSelected && 'ring-primary ring-1 ring-inset'
+                                )}
                             >
-                                <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-full">
-                                    {option.type === 'express' ? (
-                                        <Plane className="size-5" />
-                                    ) : (
-                                        <BusFront className="size-5" />
-                                    )}
-                                </div>
+                                <span className="bg-muted flex size-12 shrink-0 items-center justify-center rounded-full">
+                                    <TariffIcon className="size-5" aria-hidden />
+                                </span>
 
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-muted-foreground text-sm">{option.name}</p>
+                                <span className="flex min-w-0 flex-1 flex-col">
+                                    <span className="text-muted-foreground text-sm leading-5.5">{option.name}</span>
+                                    <span className="text-2xl leading-8 font-medium">{formatPrice(option.price)}</span>
+                                    <span className="text-muted-foreground mt-2 flex items-center justify-between gap-2 text-sm leading-5.5">
+                                        <span>{days}</span>
 
-                                    <p className="text-2xl font-medium">{formatPrice(option.price)}</p>
+                                        {isSelected && (
+                                            <span className="text-foreground flex items-center gap-1 font-medium">
+                                                <Check className="size-4" aria-hidden />
+                                                {t('deliveryMethod.selected')}
+                                            </span>
+                                        )}
+                                    </span>
+                                </span>
 
-                                    <p className="text-muted-foreground text-sm">
-                                        {option.days} {option.days === 1 ? 'рабочий день' : 'рабочих дня'}
-                                    </p>
-                                </div>
+                                <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />
                             </button>
-
-                            <Button
-                                variant="wrapper"
-                                className="bg-transparent"
-                                size="icon"
-                                aria-label="Продолжить"
-                                disabled={!isSelected}
-                                onClick={handleContinue}
-                            >
-                                <ChevronRight className="size-6" />
-                            </Button>
-                        </div>
+                        </li>
                     )
                 })}
-            </div>
+            </ul>
 
             <ReferralBanner
                 title={t('referralBanner.giftDelivery')}
                 subtitle={t('referralBanner.thirdDelivery')}
                 images={referralImages}
-                className="mt-4 h-28 lg:h-37"
+                className="mt-2 h-28 lg:h-37"
                 imageClassName="right-4 bottom-0 h-full"
             />
         </div>

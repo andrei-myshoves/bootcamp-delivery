@@ -313,9 +313,21 @@ export class DeliveryCalculatorStore {
         localStorage.setItem(SENDER_LS_KEY, JSON.stringify(data))
     }
 
-    setSelectedDeliveryOption = (option: DeliveryOption) => {
-        this.selectedDeliveryOption = option
-        localStorage.setItem(SELECTED_DELIVERY_OPTION_LS_KEY, JSON.stringify(option))
+    /**
+     * Chooses a tariff of the current calculation. A tariff that is not among `deliveryOptions` (the list was
+     * recalculated or reset meanwhile) is refused: the previous choice stays and false is returned.
+     */
+    setSelectedDeliveryOption = (option: DeliveryOption): boolean => {
+        const currentOption = this.deliveryOptions.find(({ id }) => id === option.id)
+
+        if (!currentOption) {
+            return false
+        }
+
+        this.selectedDeliveryOption = currentOption
+        localStorage.setItem(SELECTED_DELIVERY_OPTION_LS_KEY, JSON.stringify(currentOption))
+
+        return true
     }
     setPickupAddress = (data: AddressData) => {
         this.pickupAddress = data
