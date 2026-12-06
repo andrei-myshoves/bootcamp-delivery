@@ -1,6 +1,6 @@
 import { redirect } from '@tanstack/react-router'
 
-import { isAddressComplete, isPersonComplete } from '@/shared/lib/checkout-validation'
+import { isAddressValid, isPersonValid } from '@/shared/lib/checkout-validation'
 import { type DeliveryCalculatorStore, isPayer } from '@/store/DeliveryCalculatorStore'
 import { rootStore } from '@/store/RootStore'
 
@@ -29,14 +29,14 @@ export const CHECKOUT_PATHS = [
 
 export type CheckoutPath = (typeof CHECKOUT_PATHS)[number]
 
-/** Whether the data a step collects is filled, i.e. the user may move past it. Mirrors each page's validation. */
+/** Whether the data a step collects is filled and valid, i.e. the user may move past it. Same rules as each page. */
 const IS_STEP_COMPLETE: Record<CheckoutPath, (state: CheckoutState) => boolean> = {
     '/': state => state.deliveryOptions.length > 0,
     '/deliverymethod': state => state.selectedDeliveryOption !== null,
-    '/recipient': state => isPersonComplete(state.recipient),
-    '/sender': state => isPersonComplete(state.sender),
-    '/pickup-address': state => isAddressComplete(state.pickupAddress),
-    '/delivery-address': state => isAddressComplete(state.deliveryAddress),
+    '/recipient': state => isPersonValid(state.recipient),
+    '/sender': state => isPersonValid(state.sender),
+    '/pickup-address': state => isAddressValid(state.pickupAddress),
+    '/delivery-address': state => isAddressValid(state.deliveryAddress),
     '/delivery-payment': state => isPayer(state.payer),
     '/order-review': () => true,
 }
