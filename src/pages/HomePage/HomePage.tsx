@@ -17,10 +17,12 @@ import BoxM from '@/shared/assets/Box M.svg'
 import BoxL from '@/shared/assets/Box L.svg'
 import BoxXL from '@/shared/assets/Box XL.svg'
 
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
 import { useStore } from '@/hooks/useStore'
 import { observer } from 'mobx-react-lite'
+import type { RequestError } from '@/store/DeliveryCalculatorStore/requestError'
 
 const packageImages = {
     envelope: Envelope,
@@ -31,14 +33,34 @@ const packageImages = {
     'box-xl': BoxXL,
 }
 
+/** Text shown under «Рассчитать» when the delivery calculation failed. */
+function getCalculationErrorMessage(error: RequestError, t: TFunction): string {
+    switch (error.kind) {
+        case 'rejected':
+            return error.reason
+                ? t('calculator.errors.rejected', { reason: error.reason })
+                : t('calculator.errors.rejectedWithoutReason')
+        case 'server':
+            return t('calculator.errors.server')
+        case 'network':
+            return t('calculator.errors.network')
+    }
+}
+
 const HomePage = () => {
     const { deliveryCalculatorStore } = useStore()
     const { t } = useTranslation()
     const navigate = useNavigate()
-    const handleCalculate = async () => {
-        await deliveryCalculatorStore.calculateDelivery()
+    const { packageType, isCalculating, calculationError } = deliveryCalculatorStore
+    // A package size is required: without it there is nothing to calculate, so the action is unavailable.
+    const isCalculateDisabled = !packageType || isCalculating
+    const calculationErrorMessage = calculationError && getCalculationErrorMessage(calculationError, t)
 
-        if (deliveryCalculatorStore.deliveryOptions.length > 0) {
+    const handleCalculate = async () => {
+        // Only this calculation's own success moves on: tariffs left from an earlier one must not.
+        const isCalculated = await deliveryCalculatorStore.calculateDelivery()
+
+        if (isCalculated) {
             void navigate({ to: '/deliverymethod' })
         }
     }
@@ -46,6 +68,14 @@ const HomePage = () => {
     useEffect(() => {
         void deliveryCalculatorStore.fetchCities()
         void deliveryCalculatorStore.fetchPackageTypes()
+    }, [deliveryCalculatorStore])
+
+    // An error belongs to this visit: it is cleared on entry too, because a calculation still in flight when the
+    // user left can set it after the page was closed.
+    useEffect(() => {
+        deliveryCalculatorStore.resetCalculationError()
+
+        return deliveryCalculatorStore.resetCalculationError
     }, [deliveryCalculatorStore])
 
     return (
@@ -87,22 +117,31 @@ const HomePage = () => {
 
                             <PackageSelectSheet
                                 packages={deliveryCalculatorStore.visiblePackages}
-                                value={deliveryCalculatorStore.packageType}
+                                value={packageType}
                                 onChange={deliveryCalculatorStore.selectPackageType}
                                 images={packageImages}
                             />
                         </div>
                     </div>
 
-                    <Button
-                        size="form"
-                        className="w-full"
-                        onClick={handleCalculate}
-                        disabled={deliveryCalculatorStore.isCalculating}
-                    >
-                        {t('calculator.calculate')}
-                        <ArrowRight className="size-4" />
-                    </Button>
+                    <div className="space-y-2">
+                        <Button
+                            size="form"
+                            className="w-full"
+                            onClick={handleCalculate}
+                            disabled={isCalculateDisabled}
+                            aria-busy={isCalculating}
+                        >
+                            {t('calculator.calculate')}
+                            <ArrowRight className="size-4" />
+                        </Button>
+
+                        {calculationErrorMessage && (
+                            <p role="alert" className="text-destructive text-sm">
+                                {calculationErrorMessage}
+                            </p>
+                        )}
+                    </div>
                 </Card>
 
                 <Card className="overflow-hidden p-0">
@@ -172,22 +211,31 @@ const HomePage = () => {
 
                             <PackageSelectSheet
                                 packages={deliveryCalculatorStore.visiblePackages}
-                                value={deliveryCalculatorStore.packageType}
+                                value={packageType}
                                 onChange={deliveryCalculatorStore.selectPackageType}
                                 images={packageImages}
                             />
                         </div>
                     </div>
 
-                    <Button
-                        size="form"
-                        className="mt-6 w-full"
-                        onClick={handleCalculate}
-                        disabled={deliveryCalculatorStore.isCalculating}
-                    >
-                        {t('calculator.calculate')}
-                        <ArrowRight className="size-4" />
-                    </Button>
+                    <div className="mt-6 space-y-2">
+                        <Button
+                            size="form"
+                            className="w-full"
+                            onClick={handleCalculate}
+                            disabled={isCalculateDisabled}
+                            aria-busy={isCalculating}
+                        >
+                            {t('calculator.calculate')}
+                            <ArrowRight className="size-4" />
+                        </Button>
+
+                        {calculationErrorMessage && (
+                            <p role="alert" className="text-destructive text-sm">
+                                {calculationErrorMessage}
+                            </p>
+                        )}
+                    </div>
                 </Card>
 
                 <Card className="space-y-6 p-6">
