@@ -55,6 +55,20 @@ i18n.use(initReactI18next).init({
                     thirdDelivery: '3-я доставка в подарок!',
                 },
 
+                deliveryMethod: {
+                    title: 'Тип доставки',
+                    mobileTitle: 'Способ отправки',
+                    step: 'Шаг 1 из 7',
+                    selected: 'Выбран',
+                    optionsAriaLabel: 'Тарифы доставки',
+                    optionAriaLabel: '{{name}}, {{price}}, {{days}}',
+                    selectedOptionAriaLabel: '{{name}}, {{price}}, {{days}}, выбран',
+                    days_one: '{{count}} рабочий день',
+                    days_few: '{{count}} рабочих дня',
+                    days_many: '{{count}} рабочих дней',
+                    days_other: '{{count}} рабочего дня',
+                },
+
                 recipient: {
                     title: 'Получатель',
                     step: 'Шаг 2 из 7',
@@ -75,8 +89,10 @@ i18n.use(initReactI18next).init({
                     fillFields: 'Заполните поля',
                     fillLastName: 'Заполните фамилию',
                     fillFirstName: 'Заполните имя',
-                    fillMiddleName: 'Заполните отчество',
                     fillPhone: 'Заполните телефон',
+                    invalidName:
+                        'Используйте только русские или только латинские буквы; части имени разделяйте одним пробелом или дефисом',
+                    invalidPhone: 'Введите номер в формате +7 и 10 цифр',
                     breadcrumbDeliveryType: 'Тип доставки',
                     breadcrumbRecipient: 'Получатель',
                     backAriaLabel: 'Назад',
@@ -107,6 +123,8 @@ i18n.use(initReactI18next).init({
                     fillStreet: 'Заполните улицу',
                     fillHouse: 'Заполните дом',
                     fillApartment: 'Заполните квартиру',
+                    invalidHouse: 'Укажите номер дома, например 12, 12А или 5/2',
+                    invalidApartment: 'Укажите номер квартиры цифрами',
                     pickupAddress: 'Откуда забрать',
                 },
                 deliveryAddress: {
