@@ -59,6 +59,14 @@ describe('getCheckoutRedirect', () => {
         )
     })
 
+    it('does not accept a chosen tariff that is missing from the current tariffs', () => {
+        const otherOption: DeliveryOption = { ...option, id: 'default', type: 'default' }
+        const state = { ...completeState, deliveryOptions: [otherOption], selectedDeliveryOption: option }
+
+        expect(getCheckoutRedirect(state, '/recipient')).toBe('/deliverymethod')
+        expect(getCheckoutRedirect({ ...state, selectedDeliveryOption: otherOption }, '/recipient')).toBeNull()
+    })
+
     it('requires the apartment for both addresses', () => {
         const withoutPickupApartment = { ...completeState, pickupAddress: { ...address, apartment: '' } }
         const withoutDeliveryApartment = { ...completeState, deliveryAddress: { ...address, apartment: '' } }
