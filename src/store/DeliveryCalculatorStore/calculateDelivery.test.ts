@@ -275,8 +275,18 @@ describe('DeliveryCalculatorStore.calculateDelivery', () => {
 
         it('does not send an order with a tariff calculated for another route or package', async () => {
             await calculateAndChoose()
-            store.setRecipient({ lastName: 'Климов', firstName: 'Алексей', middleName: 'Алексеевич', phone: '+7 999' })
-            store.setSender({ lastName: 'Иванов', firstName: 'Иван', middleName: 'Иванович', phone: '+7 999' })
+            store.setRecipient({
+                lastName: 'Климов',
+                firstName: 'Алексей',
+                middleName: 'Алексеевич',
+                phone: '+7 999 999 99 99',
+            })
+            store.setSender({
+                lastName: 'Иванов',
+                firstName: 'Иван',
+                middleName: 'Иванович',
+                phone: '+7 999 999 99 99',
+            })
             store.setPickupAddress({ street: 'Новорогожская', house: '24', apartment: '17', courierNote: '' })
             store.setDeliveryAddress({ street: 'Евдокима Огнева', house: '19', apartment: '40', courierNote: '' })
             fetchMock.mockClear()

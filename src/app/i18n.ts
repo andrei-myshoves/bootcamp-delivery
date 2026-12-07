@@ -75,8 +75,10 @@ i18n.use(initReactI18next).init({
                     fillFields: 'Заполните поля',
                     fillLastName: 'Заполните фамилию',
                     fillFirstName: 'Заполните имя',
-                    fillMiddleName: 'Заполните отчество',
                     fillPhone: 'Заполните телефон',
+                    invalidName:
+                        'Используйте только русские или только латинские буквы; части имени разделяйте одним пробелом или дефисом',
+                    invalidPhone: 'Введите номер в формате +7 и 10 цифр',
                     breadcrumbDeliveryType: 'Тип доставки',
                     breadcrumbRecipient: 'Получатель',
                     backAriaLabel: 'Назад',
@@ -107,6 +109,8 @@ i18n.use(initReactI18next).init({
                     fillStreet: 'Заполните улицу',
                     fillHouse: 'Заполните дом',
                     fillApartment: 'Заполните квартиру',
+                    invalidHouse: 'Укажите номер дома, например 12, 12А или 5/2',
+                    invalidApartment: 'Укажите номер квартиры цифрами',
                     pickupAddress: 'Откуда забрать',
                 },
                 deliveryAddress: {

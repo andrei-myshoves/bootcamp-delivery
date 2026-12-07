@@ -5,42 +5,28 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
+import { getPersonErrorMessages } from '@/components/checkout/checkoutSteps'
+import { getPersonErrors, isPersonValid, type PersonErrors, toPhoneInput } from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
 
 const SenderPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
     const { t } = useTranslation()
-    const [errors, setErrors] = useState<Record<string, string>>({})
+    const [errors, setErrors] = useState<Partial<PersonErrors>>({})
 
     const { sender, recipient, selectedDeliveryOption } = deliveryCalculatorStore
+
+    const errorMessages = getPersonErrorMessages(errors, t)
 
     const handleBack = () => {
         void navigate({ to: '/recipient' })
     }
 
     const handleContinue = () => {
-        const newErrors: Record<string, string> = {}
+        setErrors(getPersonErrors(sender))
 
-        if (!sender.lastName.trim()) {
-            newErrors.lastName = t('recipient.fillLastName')
-        }
-
-        if (!sender.firstName.trim()) {
-            newErrors.firstName = t('recipient.fillFirstName')
-        }
-
-        if (!sender.middleName.trim()) {
-            newErrors.middleName = t('recipient.fillMiddleName')
-        }
-
-        if (!sender.phone.trim()) {
-            newErrors.phone = t('recipient.fillPhone')
-        }
-
-        setErrors(newErrors)
-
-        if (Object.keys(newErrors).length > 0) {
+        if (!isPersonValid(sender)) {
             return
         }
 
@@ -71,7 +57,7 @@ const SenderPage = () => {
     const handlePhoneChange = (event: ChangeEvent<HTMLInputElement>) => {
         deliveryCalculatorStore.setSender({
             ...sender,
-            phone: event.target.value.replace(/[^\d+() -]/g, ''),
+            phone: toPhoneInput(event.target.value),
         })
     }
 
@@ -128,7 +114,9 @@ const SenderPage = () => {
                                 onChange={handleLastNameChange}
                             />
 
-                            {errors.lastName && <p className="text-destructive text-sm">{errors.lastName}</p>}
+                            {errorMessages.lastName && (
+                                <p className="text-destructive text-sm">{errorMessages.lastName}</p>
+                            )}
 
                             <Input
                                 label={t('recipient.firstName')}
@@ -137,7 +125,9 @@ const SenderPage = () => {
                                 onChange={handleFirstNameChange}
                             />
 
-                            {errors.firstName && <p className="text-destructive text-sm">{errors.firstName}</p>}
+                            {errorMessages.firstName && (
+                                <p className="text-destructive text-sm">{errorMessages.firstName}</p>
+                            )}
 
                             <Input
                                 label={t('recipient.middleName')}
@@ -146,7 +136,9 @@ const SenderPage = () => {
                                 onChange={handleMiddleNameChange}
                             />
 
-                            {errors.middleName && <p className="text-destructive text-sm">{errors.middleName}</p>}
+                            {errorMessages.middleName && (
+                                <p className="text-destructive text-sm">{errorMessages.middleName}</p>
+                            )}
 
                             <Input
                                 label={t('recipient.phone')}
@@ -158,7 +150,7 @@ const SenderPage = () => {
                                 onChange={handlePhoneChange}
                             />
 
-                            {errors.phone && <p className="text-destructive text-sm">{errors.phone}</p>}
+                            {errorMessages.phone && <p className="text-destructive text-sm">{errorMessages.phone}</p>}
                         </div>
                     </div>
                     <div className="mt-6 flex w-full gap-3">
