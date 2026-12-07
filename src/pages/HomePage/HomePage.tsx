@@ -165,7 +165,7 @@ const HomePage = () => {
 
                     <div className="flex flex-col gap-4 lg:flex-row">
                         <Input
-                            className="placeholder:text-input-placeholder flex-1 px-4 py-3.5 text-2xl"
+                            className="placeholder:text-input-placeholder flex-1 px-4 py-3.5 lg:text-2xl"
                             placeholder={t('trackParcel.placeholder')}
                         />
 
