@@ -78,6 +78,8 @@ for (const { name, size } of mobileViewports) {
                 })
                 await page.goto(path)
                 await expect(page).toHaveURL(path)
+                // The route chunk loads lazily: wait for the step itself before scrolling or measuring.
+                await expect(continueButton(page)).toBeVisible()
 
                 await scrollToEnd(page)
                 await continueButton(page).click()
@@ -111,6 +113,7 @@ for (const { name, size } of mobileViewports) {
             })
             await page.goto('/delivery-payment')
             await expect(page).toHaveURL('/delivery-payment')
+            await expect(continueButton(page)).toBeVisible()
 
             await scrollToEnd(page)
 
