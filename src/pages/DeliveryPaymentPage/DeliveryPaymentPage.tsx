@@ -44,8 +44,7 @@ const DeliveryPaymentPage = () => {
     }
 
     return (
-        // pb-14 keeps the last controls above the fixed mobile footer, which is taller than the layout's bottom padding.
-        <div className="w-full pb-14 lg:pb-0">
+        <div className="w-full">
             <div className="mb-6 flex items-center gap-4 lg:hidden">
                 <Button
                     variant="wrapper"
