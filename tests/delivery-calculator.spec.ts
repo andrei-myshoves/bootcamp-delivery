@@ -264,5 +264,19 @@ test.describe('Delivery calculator', () => {
 
             await expect(page).toHaveURL('/')
         })
+
+        test('keep their package in the form after a reload', async ({ page }) => {
+            await page.route('**/delivery/calc', route => route.fulfill({ status: 201, json: calculated }))
+            await calculateAndComeBack(page)
+
+            await page.reload()
+
+            // Cities and tariffs come back from localStorage, and so does the package they were calculated for.
+            await expect(page.getByRole('button', { name: 'Короб M' })).toBeVisible()
+            await expect(page.getByRole('button', { name: 'Выберите размер' })).toHaveCount(0)
+            await expect(page.getByRole('button', { name: 'Рассчитать' })).toBeEnabled()
+            await page.goto('/deliverymethod')
+            await expect(page).toHaveURL('/deliverymethod')
+        })
     })
 })

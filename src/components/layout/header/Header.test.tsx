@@ -18,20 +18,20 @@ describe('Header', () => {
 
         expect(
             screen.getByRole('button', {
-                name: 'History',
+                name: 'История',
                 hidden: true,
             })
         ).toBeInTheDocument()
 
         expect(
             screen.getByRole('button', {
-                name: 'Profile',
+                name: 'Профиль',
                 hidden: true,
             })
         ).toBeInTheDocument()
     })
 
-    it('renders logout button', () => {
+    it('renders the logout button named by its visible text', () => {
         render(
             <ComponentWrapper>
                 <Header />
@@ -39,7 +39,7 @@ describe('Header', () => {
         )
         expect(
             screen.getByRole('button', {
-                name: 'Logout',
+                name: 'Выйти',
             })
         ).toBeInTheDocument()
     })
