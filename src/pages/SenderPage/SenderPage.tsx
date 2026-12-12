@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
-import { type ChangeEvent, useState } from 'react'
+import { type ChangeEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
@@ -8,8 +8,10 @@ import { StepProgress } from '@/components/checkout/StepProgress'
 import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
 import { getPersonErrorMessages } from '@/components/checkout/checkoutSteps'
-import { getPersonErrors, isPersonValid, type PersonErrors, toPhoneInput } from '@/shared/lib/checkout-validation'
+import { useFieldErrors } from '@/components/checkout/useFieldErrors'
+import { getPersonErrors, isPersonValid, toPhoneInput } from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
+import type { RecipientData } from '@/store/DeliveryCalculatorStore'
 
 const STEP = 3
 
@@ -17,7 +19,7 @@ const SenderPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
     const { t } = useTranslation()
-    const [errors, setErrors] = useState<Partial<PersonErrors>>({})
+    const { errors, validateAll, revalidateField } = useFieldErrors(getPersonErrors)
 
     const { sender, recipient, selectedDeliveryOption } = deliveryCalculatorStore
 
@@ -28,7 +30,7 @@ const SenderPage = () => {
     }
 
     const handleContinue = () => {
-        setErrors(getPersonErrors(sender))
+        validateAll(sender)
 
         if (!isPersonValid(sender)) {
             return
@@ -37,44 +39,38 @@ const SenderPage = () => {
         void navigate({ to: '/pickup-address' })
     }
 
+    /** Saves the changed field and, once the form was checked, updates that field's error only. */
+    const changeSender = (field: keyof RecipientData, value: string) => {
+        const updated = { ...sender, [field]: value }
+
+        deliveryCalculatorStore.setSender(updated)
+        revalidateField(field, updated)
+    }
+
     const handleLastNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setSender({
-            ...sender,
-            lastName: event.target.value,
-        })
+        changeSender('lastName', event.target.value)
     }
 
     const handleFirstNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setSender({
-            ...sender,
-            firstName: event.target.value,
-        })
+        changeSender('firstName', event.target.value)
     }
 
     const handleMiddleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setSender({
-            ...sender,
-            middleName: event.target.value,
-        })
+        changeSender('middleName', event.target.value)
     }
 
     const handlePhoneChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setSender({
-            ...sender,
-            phone: toPhoneInput(event.target.value),
-        })
+        changeSender('phone', toPhoneInput(event.target.value))
     }
 
     return (
         <div className="w-full">
-            {/* Desktop */}
             <div className="hidden lg:block">
                 <CheckoutBreadcrumbs step={STEP} className="mt-10 mb-6" />
 
                 <h1 className="mb-6 text-2xl font-bold">{t('sender.title')}</h1>
             </div>
 
-            {/* Mobile */}
             <div className="lg:hidden">
                 <div className="mb-6 flex items-center gap-4">
                     <Button

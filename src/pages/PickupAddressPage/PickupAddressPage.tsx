@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
-import { type ChangeEvent, useState } from 'react'
+import { type ChangeEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
@@ -9,13 +9,10 @@ import { StepProgress } from '@/components/checkout/StepProgress'
 import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
 import { getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
-import {
-    type AddressErrors,
-    getAddressErrors,
-    isAddressValid,
-    toApartmentInput,
-} from '@/shared/lib/checkout-validation'
+import { useFieldErrors } from '@/components/checkout/useFieldErrors'
+import { getAddressErrors, isAddressValid, toApartmentInput } from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
+import type { AddressData } from '@/store/DeliveryCalculatorStore'
 
 const STEP = 4
 
@@ -24,7 +21,7 @@ const PickupAddressPage = () => {
     const navigate = useNavigate()
     const { t } = useTranslation()
 
-    const [errors, setErrors] = useState<Partial<AddressErrors>>({})
+    const { errors, validateAll, revalidateField } = useFieldErrors(getAddressErrors)
 
     const { pickupAddress, recipient, sender, selectedDeliveryOption } = deliveryCalculatorStore
 
@@ -32,36 +29,36 @@ const PickupAddressPage = () => {
         void navigate({ to: '/sender' })
     }
 
+    /** Saves the changed field and, once the form was checked, updates that field's error only. */
+    const changePickupAddress = (field: keyof AddressData, value: string) => {
+        const updated = { ...pickupAddress, [field]: value }
+
+        deliveryCalculatorStore.setPickupAddress(updated)
+
+        // The courier note is optional and never has an error.
+        if (field !== 'courierNote') {
+            revalidateField(field, updated)
+        }
+    }
+
     const handleStreetChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setPickupAddress({
-            ...pickupAddress,
-            street: event.target.value,
-        })
+        changePickupAddress('street', event.target.value)
     }
 
     const handleHouseChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setPickupAddress({
-            ...pickupAddress,
-            house: event.target.value,
-        })
+        changePickupAddress('house', event.target.value)
     }
 
     const handleApartmentChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setPickupAddress({
-            ...pickupAddress,
-            apartment: toApartmentInput(event.target.value),
-        })
+        changePickupAddress('apartment', toApartmentInput(event.target.value))
     }
 
     const handleCourierNoteChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setPickupAddress({
-            ...pickupAddress,
-            courierNote: event.target.value,
-        })
+        changePickupAddress('courierNote', event.target.value)
     }
 
     const handleContinue = () => {
-        setErrors(getAddressErrors(pickupAddress))
+        validateAll(pickupAddress)
 
         if (!isAddressValid(pickupAddress)) {
             return
@@ -81,14 +78,12 @@ const PickupAddressPage = () => {
 
     return (
         <div className="w-full">
-            {/* Desktop */}
             <div className="hidden lg:block">
                 <CheckoutBreadcrumbs step={STEP} className="mt-10 mb-6" />
 
                 <h1 className="mb-6 text-2xl font-bold">{t('pickupAddress.title')}</h1>
             </div>
 
-            {/* Mobile */}
             <div className="lg:hidden">
                 <div className="mb-6 flex items-center gap-4">
                     <Button
@@ -163,7 +158,6 @@ const PickupAddressPage = () => {
                     </div>
                 </div>
 
-                {/* Order */}
                 <div className="bg-muted hidden self-start rounded-3xl px-10 py-6 lg:-mt-29 lg:block">
                     <h2 className="text-2xl font-bold">{t('recipient.order')}</h2>
 
