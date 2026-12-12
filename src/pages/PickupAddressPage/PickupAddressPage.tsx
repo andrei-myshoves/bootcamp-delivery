@@ -4,16 +4,27 @@ import { type ChangeEvent, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
+import { StepProgress } from '@/components/checkout/StepProgress'
 import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
+import { getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
+import {
+    type AddressErrors,
+    getAddressErrors,
+    isAddressValid,
+    toApartmentInput,
+} from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
+
+const STEP = 4
 
 const PickupAddressPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
     const { t } = useTranslation()
 
-    const [errors, setErrors] = useState<Record<string, string>>({})
+    const [errors, setErrors] = useState<Partial<AddressErrors>>({})
 
     const { pickupAddress, recipient, sender, selectedDeliveryOption } = deliveryCalculatorStore
 
@@ -38,7 +49,7 @@ const PickupAddressPage = () => {
     const handleApartmentChange = (event: ChangeEvent<HTMLInputElement>) => {
         deliveryCalculatorStore.setPickupAddress({
             ...pickupAddress,
-            apartment: event.target.value,
+            apartment: toApartmentInput(event.target.value),
         })
     }
 
@@ -50,28 +61,16 @@ const PickupAddressPage = () => {
     }
 
     const handleContinue = () => {
-        const newErrors: Record<string, string> = {}
+        setErrors(getAddressErrors(pickupAddress))
 
-        if (!pickupAddress.street.trim()) {
-            newErrors.street = t('pickupAddress.fillStreet')
-        }
-
-        if (!pickupAddress.house.trim()) {
-            newErrors.house = t('pickupAddress.fillHouse')
-        }
-
-        if (!pickupAddress.apartment.trim()) {
-            newErrors.apartment = t('pickupAddress.fillApartment')
-        }
-
-        setErrors(newErrors)
-
-        if (Object.keys(newErrors).length > 0) {
+        if (!isAddressValid(pickupAddress)) {
             return
         }
 
         void navigate({ to: '/delivery-address' })
     }
+
+    const errorMessages = getAddressErrorMessages(errors, t)
 
     const recipientName = `${recipient.lastName} ${recipient.firstName} ${recipient.middleName}`.trim()
     const senderName = `${sender.lastName} ${sender.firstName} ${sender.middleName}`.trim()
@@ -84,17 +83,7 @@ const PickupAddressPage = () => {
         <div className="w-full">
             {/* Desktop */}
             <div className="hidden lg:block">
-                <div className="text-muted-foreground mt-12 mb-6 flex items-center text-sm">
-                    <span>⌂</span>
-                    <span className="mx-2">›</span>
-                    <span>{t('recipient.breadcrumbDeliveryType')}</span>
-                    <span className="mx-2">›</span>
-                    <span>{t('recipient.breadcrumbRecipient')}</span>
-                    <span className="mx-2">›</span>
-                    <span>{t('sender.breadcrumbSender')}</span>
-                    <span className="mx-2">›</span>
-                    <span className="text-primary">{t('pickupAddress.breadcrumbPickup')}</span>
-                </div>
+                <CheckoutBreadcrumbs step={STEP} className="mt-10 mb-6" />
 
                 <h1 className="mb-6 text-2xl font-bold">{t('pickupAddress.title')}</h1>
             </div>
@@ -119,11 +108,7 @@ const PickupAddressPage = () => {
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_482px]">
                 <div>
                     <div className="mb-6">
-                        <p className="mb-1 text-sm">{t('pickupAddress.step')}</p>
-
-                        <div className="bg-muted h-1 overflow-hidden rounded-full">
-                            <div className="bg-progress-bar h-full w-1/2 rounded-full" />
-                        </div>
+                        <StepProgress label={t('pickupAddress.step')} step={STEP} />
                     </div>
 
                     <div className="max-w-118.75">
@@ -135,27 +120,28 @@ const PickupAddressPage = () => {
                                 onChange={handleStreetChange}
                             />
 
-                            {errors.street && <p className="text-destructive text-sm">{errors.street}</p>}
+                            {errorMessages.street && <p className="text-destructive text-sm">{errorMessages.street}</p>}
 
                             <Input
                                 label={t('pickupAddress.house')}
-                                type="number"
                                 placeholder={t('pickupAddress.housePlaceholder')}
                                 value={pickupAddress.house}
                                 onChange={handleHouseChange}
                             />
 
-                            {errors.house && <p className="text-destructive text-sm">{errors.house}</p>}
+                            {errorMessages.house && <p className="text-destructive text-sm">{errorMessages.house}</p>}
 
                             <Input
                                 label={t('pickupAddress.apartment')}
-                                type="number"
+                                inputMode="numeric"
                                 placeholder={t('pickupAddress.apartmentPlaceholder')}
                                 value={pickupAddress.apartment}
                                 onChange={handleApartmentChange}
                             />
 
-                            {errors.apartment && <p className="text-destructive text-sm">{errors.apartment}</p>}
+                            {errorMessages.apartment && (
+                                <p className="text-destructive text-sm">{errorMessages.apartment}</p>
+                            )}
 
                             <Input
                                 label={t('pickupAddress.courierNote')}
@@ -178,7 +164,7 @@ const PickupAddressPage = () => {
                 </div>
 
                 {/* Order */}
-                <div className="bg-muted hidden self-start rounded-3xl px-10 py-6 lg:-mt-25 lg:block">
+                <div className="bg-muted hidden self-start rounded-3xl px-10 py-6 lg:-mt-29 lg:block">
                     <h2 className="text-2xl font-bold">{t('recipient.order')}</h2>
 
                     <div className="mt-4">

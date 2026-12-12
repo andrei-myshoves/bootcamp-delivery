@@ -9,7 +9,9 @@ i18n.use(initReactI18next).init({
             translation: {
                 hello: 'Привет',
                 header: {
-                    exit: 'Выход',
+                    exit: 'Выйти',
+                    historyAriaLabel: 'История',
+                    profileAriaLabel: 'Профиль',
                 },
 
                 footer: {
@@ -39,6 +41,13 @@ i18n.use(initReactI18next).init({
                     selectCity: 'Выберите город',
                     selectSize: 'Выберите размер',
                     calculate: 'Рассчитать',
+                    errors: {
+                        rejected: 'Не удалось рассчитать доставку: {{reason}}',
+                        rejectedWithoutReason:
+                            'Не удалось рассчитать доставку. Проверьте параметры и попробуйте ещё раз',
+                        server: 'Не удалось рассчитать доставку. Попробуйте ещё раз',
+                        network: 'Нет связи с сервером. Проверьте подключение и попробуйте ещё раз',
+                    },
                 },
 
                 referralBanner: {
@@ -46,6 +55,20 @@ i18n.use(initReactI18next).init({
                     inviteFriend: 'за приведенного друга',
                     giftDelivery: '1+1=3',
                     thirdDelivery: '3-я доставка в подарок!',
+                },
+
+                deliveryMethod: {
+                    title: 'Тип доставки',
+                    mobileTitle: 'Способ отправки',
+                    step: 'Шаг 1 из 7',
+                    selected: 'Выбран',
+                    optionsAriaLabel: 'Тарифы доставки',
+                    optionAriaLabel: '{{name}}, {{price}}, {{days}}',
+                    selectedOptionAriaLabel: '{{name}}, {{price}}, {{days}}, выбран',
+                    days_one: '{{count}} рабочий день',
+                    days_few: '{{count}} рабочих дня',
+                    days_many: '{{count}} рабочих дней',
+                    days_other: '{{count}} рабочего дня',
                 },
 
                 recipient: {
@@ -68,8 +91,10 @@ i18n.use(initReactI18next).init({
                     fillFields: 'Заполните поля',
                     fillLastName: 'Заполните фамилию',
                     fillFirstName: 'Заполните имя',
-                    fillMiddleName: 'Заполните отчество',
                     fillPhone: 'Заполните телефон',
+                    invalidName:
+                        'Используйте только русские или только латинские буквы; части имени разделяйте одним пробелом или дефисом',
+                    invalidPhone: 'Введите номер в формате +7 и 10 цифр',
                     breadcrumbDeliveryType: 'Тип доставки',
                     breadcrumbRecipient: 'Получатель',
                     backAriaLabel: 'Назад',
@@ -100,6 +125,8 @@ i18n.use(initReactI18next).init({
                     fillStreet: 'Заполните улицу',
                     fillHouse: 'Заполните дом',
                     fillApartment: 'Заполните квартиру',
+                    invalidHouse: 'Укажите номер дома, например 12, 12А или 5/2',
+                    invalidApartment: 'Укажите номер квартиры цифрами',
                     pickupAddress: 'Откуда забрать',
                 },
                 deliveryAddress: {

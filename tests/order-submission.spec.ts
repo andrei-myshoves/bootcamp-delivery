@@ -200,6 +200,8 @@ for (const { name, size } of viewports) {
     })
 }
 
+const successHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Заявка отправлена' })
+
 test.describe('Order created success screen', () => {
     const openSuccess = async (page: Page) => {
         await mockOrderApi(page, createdOrder)
@@ -207,6 +209,9 @@ test.describe('Order created success screen', () => {
         await page.goto('/order-review')
         await continueButton(page).click()
         await expect(page).toHaveURL(/\/order-success$/)
+        // The URL changes before the router renders the new screen: until the heading is shown, «Проверка данных»
+        // is still in the DOM, and checks for hidden elements or geometry would run against the wrong page.
+        await expect(successHeading(page)).toBeVisible()
     }
 
     test('desktop shows the order details and both actions', async ({ page }) => {
@@ -241,7 +246,8 @@ test.describe('Order created success screen', () => {
         await expect(page.locator('footer')).toHaveCount(0)
         expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
 
-        const heading = await page.getByRole('heading', { level: 1 }).boundingBox()
+        const heading = await successHeading(page).boundingBox()
+        expect(heading).not.toBeNull()
         expect((heading?.x ?? 0) + (heading?.width ?? 0) / 2).toBeCloseTo(180, -1)
 
         await page.getByRole('button', { name: 'Посмотреть статус' }).click()

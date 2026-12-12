@@ -3,7 +3,21 @@ import { createDeliveryOrder } from '@/shared/api/ky/entities/delivery-order.api
 import { apiClientV1 } from '@/shared/api/ky/instance'
 
 import { createOrderDto } from './DeliveryCalculatorStore/createOrderDto'
-import { type OrderSubmitError, toOrderSubmitError } from './DeliveryCalculatorStore/orderSubmitError'
+import {
+    isDeliveryOption,
+    isDeliveryPoint,
+    isPlacedOrder,
+    readStoredJson,
+    toAddressData,
+    toDeliveryOptions,
+    toRecipientData,
+} from './DeliveryCalculatorStore/storedDraft'
+import {
+    getBackendReason,
+    type OrderSubmitError,
+    type RequestError,
+    toRequestError,
+} from './DeliveryCalculatorStore/requestError'
 
 export interface DeliveryPoint {
     id: string
@@ -163,14 +177,20 @@ export class DeliveryCalculatorStore {
     packageTypes: PackageType[] = []
     packageType: PackageType | null = null
     selectedDeliveryOption: DeliveryOption | null = null
-    deliveryOptions: DeliveryOption[] = JSON.parse(localStorage.getItem(DELIVERY_OPTIONS_LS_KEY) ?? '[]')
+    deliveryOptions: DeliveryOption[] = toDeliveryOptions(readStoredJson(DELIVERY_OPTIONS_LS_KEY)) ?? []
     /**
      * Id of the package the current tariffs were calculated for: the order's `packageId`.
-     * Saved separately from `packageType`, which the calculator form does not restore after a reload.
+     * After a reload it also brings back the calculator's package once the package types are loaded.
      */
     calculatedPackageId: string | null = localStorage.getItem(CALCULATED_PACKAGE_ID_LS_KEY)
     isCalculating = false
-    calculationError: string | null = null
+    /**
+     * Number of the current calculation. It changes whenever the tariffs stop matching the inputs (a new calculation
+     * or a changed city or package), so a response that arrives after such a change is recognised and ignored.
+     */
+    private calculationVersion = 0
+    /** Why the last calculation failed; null while none failed or after the inputs changed. */
+    calculationError: RequestError | null = null
     recipient: RecipientData = EMPTY_PERSON
     sender: RecipientData = EMPTY_PERSON
     pickupAddress: AddressData = EMPTY_ADDRESS
@@ -187,50 +207,49 @@ export class DeliveryCalculatorStore {
     constructor() {
         makeAutoObservable(this)
 
-        const savedFromCity = localStorage.getItem(FROM_CITY_LS_KEY)
-        const savedToCity = localStorage.getItem(TO_CITY_LS_KEY)
+        // Every saved value is checked before use (see storedDraft): a broken or foreign one is treated as absent.
+        const savedFromCity = readStoredJson(FROM_CITY_LS_KEY)
+        const savedToCity = readStoredJson(TO_CITY_LS_KEY)
 
-        if (savedFromCity) {
-            this.fromCity = JSON.parse(savedFromCity) as DeliveryPoint
+        if (isDeliveryPoint(savedFromCity)) {
+            this.fromCity = savedFromCity
         }
 
-        if (savedToCity) {
-            this.toCity = JSON.parse(savedToCity) as DeliveryPoint
+        if (isDeliveryPoint(savedToCity)) {
+            this.toCity = savedToCity
         }
 
-        const savedLastOrder = localStorage.getItem(LAST_ORDER_LS_KEY)
+        const savedLastOrder = readStoredJson(LAST_ORDER_LS_KEY)
 
-        if (savedLastOrder) {
-            this.lastOrder = JSON.parse(savedLastOrder) as PlacedOrder
+        if (isPlacedOrder(savedLastOrder)) {
+            this.lastOrder = savedLastOrder
         }
 
-        const savedOption = localStorage.getItem(SELECTED_DELIVERY_OPTION_LS_KEY)
-        const savedRecipient = localStorage.getItem(RECIPIENT_LS_KEY)
-        const savedSender = localStorage.getItem(SENDER_LS_KEY)
-        const savedPickupAddress = localStorage.getItem(PICKUP_ADDRESS_LS_KEY)
-        const savedDeliveryAddress = localStorage.getItem(DELIVERY_ADDRESS_LS_KEY)
-        const savedLeaveAtDoor = localStorage.getItem(LEAVE_AT_DOOR_LS_KEY)
+        const savedOption = readStoredJson(SELECTED_DELIVERY_OPTION_LS_KEY)
 
-        if (savedOption) {
-            this.selectedDeliveryOption = JSON.parse(savedOption) as DeliveryOption
+        // A chosen tariff is restored only together with the tariffs it was chosen from.
+        if (isDeliveryOption(savedOption) && this.deliveryOptions.some(option => option.id === savedOption.id)) {
+            this.selectedDeliveryOption = savedOption
         }
 
-        if (savedRecipient) {
-            this.recipient = JSON.parse(savedRecipient) as RecipientData
+        // The tariffs were calculated for the saved route: when a saved city cannot be read, they no longer match it.
+        const isRouteUnreadable =
+            (localStorage.getItem(FROM_CITY_LS_KEY) !== null && !isDeliveryPoint(savedFromCity)) ||
+            (localStorage.getItem(TO_CITY_LS_KEY) !== null && !isDeliveryPoint(savedToCity))
+
+        if (isRouteUnreadable) {
+            this.resetCalculation()
         }
 
-        if (savedSender) {
-            this.sender = JSON.parse(savedSender) as RecipientData
-        }
-        if (savedPickupAddress) {
-            this.pickupAddress = JSON.parse(savedPickupAddress) as AddressData
-        }
+        this.recipient = toRecipientData(readStoredJson(RECIPIENT_LS_KEY)) ?? EMPTY_PERSON
+        this.sender = toRecipientData(readStoredJson(SENDER_LS_KEY)) ?? EMPTY_PERSON
+        this.pickupAddress = toAddressData(readStoredJson(PICKUP_ADDRESS_LS_KEY)) ?? EMPTY_ADDRESS
+        this.deliveryAddress = toAddressData(readStoredJson(DELIVERY_ADDRESS_LS_KEY)) ?? EMPTY_ADDRESS
 
-        if (savedDeliveryAddress) {
-            this.deliveryAddress = JSON.parse(savedDeliveryAddress) as AddressData
-        }
-        if (savedLeaveAtDoor) {
-            this.leaveAtDoor = JSON.parse(savedLeaveAtDoor) as boolean
+        const savedLeaveAtDoor = readStoredJson(LEAVE_AT_DOOR_LS_KEY)
+
+        if (typeof savedLeaveAtDoor === 'boolean') {
+            this.leaveAtDoor = savedLeaveAtDoor
         }
 
         const savedPayer = localStorage.getItem(PAYER_LS_KEY)
@@ -259,16 +278,28 @@ export class DeliveryCalculatorStore {
     }
 
     selectFromCity = (city: DeliveryPoint) => {
+        if (city.id !== this.fromCity.id) {
+            this.resetCalculation()
+        }
+
         this.fromCity = city
         localStorage.setItem(FROM_CITY_LS_KEY, JSON.stringify(city))
     }
 
     selectToCity = (city: DeliveryPoint) => {
+        if (city.id !== this.toCity.id) {
+            this.resetCalculation()
+        }
+
         this.toCity = city
         localStorage.setItem(TO_CITY_LS_KEY, JSON.stringify(city))
     }
 
     selectPackageType = (packageType: PackageType) => {
+        if (packageType.id !== this.packageType?.id) {
+            this.resetCalculation()
+        }
+
         this.packageType = packageType
     }
 
@@ -282,9 +313,21 @@ export class DeliveryCalculatorStore {
         localStorage.setItem(SENDER_LS_KEY, JSON.stringify(data))
     }
 
-    setSelectedDeliveryOption = (option: DeliveryOption) => {
-        this.selectedDeliveryOption = option
-        localStorage.setItem(SELECTED_DELIVERY_OPTION_LS_KEY, JSON.stringify(option))
+    /**
+     * Chooses a tariff of the current calculation. A tariff that is not among `deliveryOptions` (the list was
+     * recalculated or reset meanwhile) is refused: the previous choice stays and false is returned.
+     */
+    setSelectedDeliveryOption = (option: DeliveryOption): boolean => {
+        const currentOption = this.deliveryOptions.find(({ id }) => id === option.id)
+
+        if (!currentOption) {
+            return false
+        }
+
+        this.selectedDeliveryOption = currentOption
+        localStorage.setItem(SELECTED_DELIVERY_OPTION_LS_KEY, JSON.stringify(currentOption))
+
+        return true
     }
     setPickupAddress = (data: AddressData) => {
         this.pickupAddress = data
@@ -305,15 +348,24 @@ export class DeliveryCalculatorStore {
         localStorage.setItem(PAYER_LS_KEY, value)
     }
 
-    calculateDelivery = async () => {
+    /**
+     * Calculates the tariffs for the selected route and package. Returns true only when this call produced them,
+     * so the caller moves on after a successful calculation and never on tariffs left from an earlier one.
+     * Without a package, or while a calculation is in flight, nothing is sent and the result is false.
+     */
+    calculateDelivery = async (): Promise<boolean> => {
         if (!this.packageType || this.isCalculating) {
-            return
+            return false
         }
 
         const packageId = this.packageType.id
 
+        this.resetCalculation()
         this.isCalculating = true
-        this.calculationError = null
+
+        const version = this.calculationVersion
+        // The inputs changed while the request was in flight: its result belongs to the old route or package.
+        const isOutdated = () => version !== this.calculationVersion
 
         const request: DeliveryCalculationRequest = {
             package: {
@@ -339,16 +391,44 @@ export class DeliveryCalculatorStore {
                 })
                 .json<DeliveryCalculationResponse>()
 
+            if (isOutdated()) {
+                return false
+            }
+
+            if (!response.success) {
+                runInAction(() => {
+                    this.calculationError = { kind: 'rejected', reason: getBackendReason(response) }
+                })
+
+                return false
+            }
+
+            if (!Array.isArray(response.options)) {
+                runInAction(() => {
+                    this.calculationError = { kind: 'server' }
+                })
+
+                return false
+            }
+
             runInAction(() => {
                 this.deliveryOptions = response.options
                 this.calculatedPackageId = packageId
                 localStorage.setItem(DELIVERY_OPTIONS_LS_KEY, JSON.stringify(response.options))
                 localStorage.setItem(CALCULATED_PACKAGE_ID_LS_KEY, packageId)
             })
-        } catch {
+
+            return true
+        } catch (error) {
+            if (isOutdated()) {
+                return false
+            }
+
             runInAction(() => {
-                this.calculationError = 'Не удалось рассчитать доставку'
+                this.calculationError = toRequestError(error)
             })
+
+            return false
         } finally {
             runInAction(() => {
                 this.isCalculating = false
@@ -436,7 +516,7 @@ export class DeliveryCalculatorStore {
             return placedOrder
         } catch (error) {
             runInAction(() => {
-                this.orderSubmitError = toOrderSubmitError(error)
+                this.orderSubmitError = toRequestError(error)
             })
 
             return null
@@ -451,11 +531,28 @@ export class DeliveryCalculatorStore {
         this.orderSubmitError = null
     }
 
-    /** Starts the next order from scratch: removes the checkout data, keeps the cities. */
-    private clearOrderDraft() {
+    resetCalculationError = () => {
+        this.calculationError = null
+    }
+
+    /**
+     * Drops the tariffs, the chosen tariff and the calculation error: they described a calculation for other inputs.
+     * A response still in flight becomes outdated and is ignored.
+     */
+    private resetCalculation() {
+        this.calculationVersion += 1
         this.deliveryOptions = []
         this.selectedDeliveryOption = null
         this.calculatedPackageId = null
+        this.calculationError = null
+        localStorage.removeItem(DELIVERY_OPTIONS_LS_KEY)
+        localStorage.removeItem(SELECTED_DELIVERY_OPTION_LS_KEY)
+        localStorage.removeItem(CALCULATED_PACKAGE_ID_LS_KEY)
+    }
+
+    /** Starts the next order from scratch: removes the checkout data, keeps the cities. */
+    private clearOrderDraft() {
+        this.resetCalculation()
         this.recipient = EMPTY_PERSON
         this.sender = EMPTY_PERSON
         this.pickupAddress = EMPTY_ADDRESS
@@ -481,6 +578,12 @@ export class DeliveryCalculatorStore {
 
         runInAction(() => {
             this.packageTypes = response.packages
+
+            // After a reload the cities and tariffs are restored from localStorage: show the package they were
+            // calculated for too, instead of «Выберите размер» next to a calculation that has one.
+            if (!this.packageType && this.calculatedPackageId) {
+                this.packageType = response.packages.find(({ id }) => id === this.calculatedPackageId) ?? null
+            }
         })
     }
 }

@@ -1,19 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DeliveryCalculatorStore } from '@/store/DeliveryCalculatorStore'
+import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
 
 const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 const envelope = { id: 'envelope', name: 'Конверт', length: '42', width: '36', height: '5', weight: '2' }
-
-/** Node's Request rejects the relative `/api/v1/...` URL a browser resolves against the page; resolve it the same way. */
-class BrowserLikeRequest extends Request {
-    constructor(input: RequestInfo | URL, init?: RequestInit) {
-        super(typeof input === 'string' ? new URL(input, window.location.href) : input, init)
-    }
-}
-
-const jsonResponse = (body: unknown, status = 200) =>
-    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 const createdOrder = { success: true, order: { _id: '6745f0c2a1b3c4d5e6f70812' } }
 
@@ -132,6 +123,59 @@ describe('DeliveryCalculatorStore.submitOrder', () => {
         expect(reloaded.lastOrder?.id).toBe('6745f0c2a1b3c4d5e6f70812')
         expect(reloaded.selectedDeliveryOption).toBeNull()
         expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('sends nothing to the API when the stored data breaks the checkout rules', async () => {
+        // Bypassing the forms: invalid values written to the store directly still never reach the request.
+        store.setDeliveryAddress({ street: 'Евдокима Огнева', house: '-19', apartment: '4e0', courierNote: '' })
+
+        await expect(store.submitOrder()).resolves.toBeNull()
+
+        expect(fetchMock).not.toHaveBeenCalled()
+        expect(store.orderSubmitError).toEqual({ kind: 'missingData', fields: ['deliveryAddress'] })
+    })
+
+    it('sends nothing to the API when a stored name breaks the checkout rules', async () => {
+        store.setRecipient({ lastName: 'Климов', firstName: 'Алексей123', middleName: '', phone: '+7 999 999 99 99' })
+        store.setSender({ lastName: 'Иванов@', firstName: 'Иван', middleName: '', phone: '+7 999 123 45 67' })
+
+        await expect(store.submitOrder()).resolves.toBeNull()
+
+        expect(fetchMock).not.toHaveBeenCalled()
+        expect(store.orderSubmitError).toEqual({ kind: 'missingData', fields: ['recipient', 'sender'] })
+    })
+
+    it('sends nothing to the API when a stored name mixes Cyrillic and Latin', async () => {
+        store.setSender({ lastName: 'Ивaнов', firstName: 'Иван', middleName: '', phone: '+7 999 123 45 67' })
+
+        await expect(store.submitOrder()).resolves.toBeNull()
+
+        expect(fetchMock).not.toHaveBeenCalled()
+        expect(store.orderSubmitError).toEqual({ kind: 'missingData', fields: ['sender'] })
+    })
+
+    it('sends valid names exactly as entered and leaves out an empty middle name', async () => {
+        let sent: unknown
+        store.setRecipient({
+            lastName: 'Иванов-Петров',
+            firstName: 'Анна Мария',
+            middleName: '',
+            phone: '+7 999 999 99 99',
+        })
+        store.setSender({ lastName: 'Smith', firstName: 'Jean-Pierre', middleName: 'Ёлкин', phone: '+7 999 123 45 67' })
+        fetchMock.mockImplementation(async input => {
+            sent = await new Request(input).clone().json()
+
+            return jsonResponse(createdOrder)
+        })
+
+        await expect(store.submitOrder()).resolves.not.toBeNull()
+
+        expect(sent).toMatchObject({
+            receiver: { lastname: 'Иванов-Петров', firstname: 'Анна Мария' },
+            sender: { lastname: 'Smith', firstname: 'Jean-Pierre', middlename: 'Ёлкин' },
+        })
+        expect(sent).not.toHaveProperty('receiver.middlename')
     })
 
     it('sends one request when submitted twice in a row', async () => {
