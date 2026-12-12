@@ -20,7 +20,6 @@ export function useFieldErrors<Value, Errors extends object>(
 ): FieldErrors<Value, Errors> {
     const [errors, setErrors] = useState<Partial<Errors>>({})
 
-    /** Checks every field («Продолжить») and shows all current errors. */
     const validateAll = (value: Value) => {
         setErrors(getErrors(value))
     }

@@ -78,14 +78,12 @@ const PickupAddressPage = () => {
 
     return (
         <div className="w-full">
-            {/* Desktop */}
             <div className="hidden lg:block">
                 <CheckoutBreadcrumbs step={STEP} className="mt-10 mb-6" />
 
                 <h1 className="mb-6 text-2xl font-bold">{t('pickupAddress.title')}</h1>
             </div>
 
-            {/* Mobile */}
             <div className="lg:hidden">
                 <div className="mb-6 flex items-center gap-4">
                     <Button
@@ -160,7 +158,6 @@ const PickupAddressPage = () => {
                     </div>
                 </div>
 
-                {/* Order */}
                 <div className="bg-muted hidden self-start rounded-3xl px-10 py-6 lg:-mt-29 lg:block">
                     <h2 className="text-2xl font-bold">{t('recipient.order')}</h2>
 

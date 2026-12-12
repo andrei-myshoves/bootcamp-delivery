@@ -67,14 +67,12 @@ const RecipientPage = () => {
 
     return (
         <div className="w-full">
-            {/* Desktop */}
             <div className="hidden lg:block">
                 <CheckoutBreadcrumbs step={STEP} className="mt-10 mb-6" />
 
                 <h1 className="mb-6 text-2xl font-bold">{t('recipient.title')}</h1>
             </div>
 
-            {/* Mobile */}
             <div className="lg:hidden">
                 <div className="mb-6 flex items-center gap-4">
                     <Button

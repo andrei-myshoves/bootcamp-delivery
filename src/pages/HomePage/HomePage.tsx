@@ -80,7 +80,6 @@ const HomePage = () => {
 
     return (
         <div className="space-y-4">
-            {/* Desktop */}
             <div className="hidden gap-4 lg:grid lg:grid-cols-2">
                 <Card className="space-y-6">
                     <h2 className="text-4xl font-bold">{t('calculator.title')}</h2>
@@ -174,7 +173,6 @@ const HomePage = () => {
                 </Card>
             </div>
 
-            {/* Mobile */}
             <div className="space-y-4 lg:hidden">
                 <Card className="p-6">
                     <h2 className="mb-6 text-2xl font-bold">{t('calculator.title')}</h2>
