@@ -9,7 +9,9 @@ i18n.use(initReactI18next).init({
             translation: {
                 hello: 'Привет',
                 header: {
-                    exit: 'Выход',
+                    exit: 'Выйти',
+                    historyAriaLabel: 'История',
+                    profileAriaLabel: 'Профиль',
                 },
 
                 footer: {

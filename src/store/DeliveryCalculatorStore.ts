@@ -180,7 +180,7 @@ export class DeliveryCalculatorStore {
     deliveryOptions: DeliveryOption[] = toDeliveryOptions(readStoredJson(DELIVERY_OPTIONS_LS_KEY)) ?? []
     /**
      * Id of the package the current tariffs were calculated for: the order's `packageId`.
-     * Saved separately from `packageType`, which the calculator form does not restore after a reload.
+     * After a reload it also brings back the calculator's package once the package types are loaded.
      */
     calculatedPackageId: string | null = localStorage.getItem(CALCULATED_PACKAGE_ID_LS_KEY)
     isCalculating = false
@@ -578,6 +578,12 @@ export class DeliveryCalculatorStore {
 
         runInAction(() => {
             this.packageTypes = response.packages
+
+            // After a reload the cities and tariffs are restored from localStorage: show the package they were
+            // calculated for too, instead of «Выберите размер» next to a calculation that has one.
+            if (!this.packageType && this.calculatedPackageId) {
+                this.packageType = response.packages.find(({ id }) => id === this.calculatedPackageId) ?? null
+            }
         })
     }
 }

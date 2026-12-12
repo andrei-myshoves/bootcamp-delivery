@@ -4,6 +4,8 @@ import { type ChangeEvent, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
+import { StepProgress } from '@/components/checkout/StepProgress'
 import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
 import { getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
@@ -14,6 +16,8 @@ import {
     toApartmentInput,
 } from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
+
+const STEP = 4
 
 const PickupAddressPage = () => {
     const { deliveryCalculatorStore } = useStore()
@@ -79,17 +83,7 @@ const PickupAddressPage = () => {
         <div className="w-full">
             {/* Desktop */}
             <div className="hidden lg:block">
-                <div className="text-muted-foreground mt-12 mb-6 flex items-center text-sm">
-                    <span>⌂</span>
-                    <span className="mx-2">›</span>
-                    <span>{t('recipient.breadcrumbDeliveryType')}</span>
-                    <span className="mx-2">›</span>
-                    <span>{t('recipient.breadcrumbRecipient')}</span>
-                    <span className="mx-2">›</span>
-                    <span>{t('sender.breadcrumbSender')}</span>
-                    <span className="mx-2">›</span>
-                    <span className="text-primary">{t('pickupAddress.breadcrumbPickup')}</span>
-                </div>
+                <CheckoutBreadcrumbs step={STEP} className="mt-10 mb-6" />
 
                 <h1 className="mb-6 text-2xl font-bold">{t('pickupAddress.title')}</h1>
             </div>
@@ -114,11 +108,7 @@ const PickupAddressPage = () => {
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_482px]">
                 <div>
                     <div className="mb-6">
-                        <p className="mb-1 text-sm">{t('pickupAddress.step')}</p>
-
-                        <div className="bg-muted h-1 overflow-hidden rounded-full">
-                            <div className="bg-progress-bar h-full w-1/2 rounded-full" />
-                        </div>
+                        <StepProgress label={t('pickupAddress.step')} step={STEP} />
                     </div>
 
                     <div className="max-w-118.75">
@@ -174,7 +164,7 @@ const PickupAddressPage = () => {
                 </div>
 
                 {/* Order */}
-                <div className="bg-muted hidden self-start rounded-3xl px-10 py-6 lg:-mt-25 lg:block">
+                <div className="bg-muted hidden self-start rounded-3xl px-10 py-6 lg:-mt-29 lg:block">
                     <h2 className="text-2xl font-bold">{t('recipient.order')}</h2>
 
                     <div className="mt-4">
