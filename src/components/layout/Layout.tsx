@@ -6,6 +6,8 @@ import { Footer } from '@/components/layout/footer/Footer'
 import { hasCheckoutFooter } from '@/components/layout/footer/checkoutFooter'
 import { cn } from '@/shared/lib/utils'
 
+const PATHS_WITHOUT_HEADER = new Set(['/sign-in'])
+
 interface LayoutProps {
     children: ReactNode
 }
@@ -23,7 +25,7 @@ export function Layout({ children }: LayoutProps) {
                 hasCheckoutFooter(pathname) && 'pb-[calc(var(--checkout-footer-height)+(--spacing(4)))] lg:pb-24'
             )}
         >
-            <Header className="mb-2" />
+            {!PATHS_WITHOUT_HEADER.has(pathname) && <Header className="mb-2" />}
             <main className="lg:flex-1">{children}</main>
             <Footer className="pt-2" />
         </div>
