@@ -6,7 +6,7 @@ import { Footer } from '@/components/layout/footer/Footer'
 import { hasCheckoutFooter } from '@/components/layout/footer/checkoutFooter'
 import { cn } from '@/shared/lib/utils'
 
-const PATHS_WITHOUT_HEADER = new Set(['/sign-in'])
+const PATHS_WITHOUT_HEADER = new Set(['/sign-in', '/sign-in/code'])
 
 interface LayoutProps {
     children: ReactNode

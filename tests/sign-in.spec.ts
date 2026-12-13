@@ -42,7 +42,8 @@ for (const { name, size, button } of viewports) {
             await expect(phoneField(page)).toHaveValue('+7 913 123 45 67')
             await submit(page).click()
 
-            await expect(page.getByRole('status')).toContainText('Проверочный код отправлен на номер')
+            await expect(page).toHaveURL('/sign-in/code')
+            await expect(page.getByRole('heading', { level: 1, name: 'Проверочный код' })).toBeVisible()
             expect(bodies).toEqual([{ phone: '89131234567' }])
 
             const overflow = await page.evaluate(
@@ -82,7 +83,7 @@ test.describe('Sign-in screen layout', () => {
     test('desktop: every other page keeps exactly one app header', async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 })
 
-        for (const path of ['/', '/profile', '/sign-in']) {
+        for (const path of ['/', '/sign-in']) {
             await page.goto(path)
             await expect(page.locator('main')).toBeVisible()
 
@@ -119,7 +120,7 @@ test.describe('Sign-in request states', () => {
         await loading.click({ force: true })
 
         answer()
-        await expect(page.getByRole('status')).toBeVisible()
+        await expect(page).toHaveURL('/sign-in/code')
         expect(bodies).toHaveLength(1)
     })
 
@@ -141,7 +142,7 @@ test.describe('Sign-in request states', () => {
         fail = false
         await page.getByRole('button', { name: 'Продолжить' }).click()
 
-        await expect(page.getByRole('status')).toBeVisible()
+        await expect(page).toHaveURL('/sign-in/code')
         await expect(page.getByRole('alert')).toHaveCount(0)
         expect(bodies).toHaveLength(2)
     })

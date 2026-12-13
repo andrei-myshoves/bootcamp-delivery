@@ -229,7 +229,7 @@ test.describe('Order created success screen', () => {
         await expect(page.getByRole('button', { name: 'Закрыть' })).toBeHidden()
 
         await page.getByRole('button', { name: 'Статус заявки' }).click()
-        await expect(page).toHaveURL(/\/profile$/)
+        await expect(page).toHaveURL(/\/sign-in$/)
 
         await page.goBack()
         await page.getByRole('button', { name: 'На главную' }).click()
@@ -251,7 +251,7 @@ test.describe('Order created success screen', () => {
         expect((heading?.x ?? 0) + (heading?.width ?? 0) / 2).toBeCloseTo(180, -1)
 
         await page.getByRole('button', { name: 'Посмотреть статус' }).click()
-        await expect(page).toHaveURL(/\/profile$/)
+        await expect(page).toHaveURL(/\/sign-in$/)
 
         await page.goBack()
         await page.getByRole('button', { name: 'Закрыть' }).click()
