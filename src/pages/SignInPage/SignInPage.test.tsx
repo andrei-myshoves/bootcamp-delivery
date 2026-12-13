@@ -1,0 +1,150 @@
+import '@/app/i18n'
+
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { StoreContext } from '@/app/providers/StoreProvider'
+import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
+import { RootStore } from '@/store/RootStore'
+
+import SignInPage from './SignInPage'
+
+vi.mock('@/components/layout/header/Logo', () => ({ Logo: () => null }))
+
+const PHONE_INVALID = 'Введите номер полностью: +7 и 10 цифр'
+
+describe('SignInPage', () => {
+    const fetchMock = vi.fn<typeof fetch>()
+    let store: RootStore
+
+    const renderPage = () =>
+        render(
+            <StoreContext value={store}>
+                <SignInPage />
+            </StoreContext>
+        )
+
+    const phoneInput = () => screen.getByLabelText('Телефон')
+    // Desktop calls the button «Войти», mobile «Продолжить»; jsdom applies no media queries and sees both texts.
+    const submitButton = () => screen.getByRole('button')
+
+    beforeEach(() => {
+        fetchMock.mockReset()
+        vi.stubGlobal('fetch', fetchMock)
+        vi.stubGlobal('Request', BrowserLikeRequest)
+        store = new RootStore()
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('shows the phone field as a telephone input with the +7 placeholder', () => {
+        renderPage()
+
+        expect(screen.getByRole('heading', { level: 1, name: 'Авторизация' })).toBeInTheDocument()
+        expect(phoneInput()).toHaveAttribute('type', 'tel')
+        expect(phoneInput()).toHaveAttribute('placeholder', '+7')
+        expect(phoneInput()).toHaveAttribute('autocomplete', 'tel')
+    })
+
+    it('formats the number while it is typed', async () => {
+        const user = userEvent.setup()
+        renderPage()
+
+        await user.type(phoneInput(), '89131234567')
+
+        expect(phoneInput()).toHaveValue('+7 913 123 45 67')
+    })
+
+    it('asks for the phone and sends nothing when it is empty', async () => {
+        const user = userEvent.setup()
+        renderPage()
+
+        await user.click(submitButton())
+
+        expect(screen.getByText('Заполните телефон')).toBeInTheDocument()
+        expect(phoneInput()).toHaveAttribute('aria-invalid', 'true')
+        expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('rejects an incomplete number, then drops the error once the number is complete', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await user.type(phoneInput(), '913123')
+
+        await user.click(submitButton())
+
+        expect(screen.getByText(PHONE_INVALID)).toBeInTheDocument()
+        expect(phoneInput()).toHaveAccessibleDescription(PHONE_INVALID)
+        expect(fetchMock).not.toHaveBeenCalled()
+
+        await user.type(phoneInput(), '4567')
+
+        expect(screen.queryByText(PHONE_INVALID)).not.toBeInTheDocument()
+        expect(phoneInput()).not.toHaveAttribute('aria-invalid')
+    })
+
+    it('shows the loading state and blocks the button while the code is requested', async () => {
+        const user = userEvent.setup()
+        let answer: (response: Response) => void = () => {}
+        fetchMock.mockReturnValueOnce(new Promise(resolve => (answer = resolve)))
+        renderPage()
+        await user.type(phoneInput(), '9131234567')
+
+        await user.click(submitButton())
+
+        expect(submitButton()).toBeDisabled()
+        expect(submitButton()).toHaveAttribute('aria-busy', 'true')
+        expect(submitButton()).toHaveTextContent('Отправляем код…')
+
+        answer(jsonResponse({ success: true, retryDelay: 120000 }, 201))
+
+        // Non-breaking spaces keep the number on one line; toHaveTextContent would normalise them away.
+        expect((await screen.findByRole('status')).textContent).toBe(
+            'Проверочный код отправлен на номер +7\u00A0913\u00A0123\u00A045\u00A067'
+        )
+        expect(submitButton()).toBeEnabled()
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([
+        [
+            'a rejected request',
+            () => jsonResponse({ message: ['phone must be a string'] }, 400),
+            'Не удалось отправить код. Проверьте номер и попробуйте ещё раз',
+        ],
+        ['a server error', () => jsonResponse({}, 500), 'Не удалось отправить код. Попробуйте ещё раз'],
+    ])('explains %s without the server text and lets the user try again', async (_case, response, message) => {
+        const user = userEvent.setup()
+        fetchMock.mockResolvedValueOnce(response())
+        renderPage()
+        await user.type(phoneInput(), '9131234567')
+
+        await user.click(submitButton())
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(message)
+        expect(screen.queryByText(/phone must be/)).not.toBeInTheDocument()
+        expect(submitButton()).toBeEnabled()
+
+        fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, retryDelay: 120000 }, 201))
+        await user.click(submitButton())
+
+        expect(await screen.findByRole('status')).toBeInTheDocument()
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('explains a lost connection', async () => {
+        const user = userEvent.setup()
+        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        renderPage()
+        await user.type(phoneInput(), '9131234567')
+
+        await user.click(submitButton())
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Нет связи с сервером. Проверьте подключение и попробуйте ещё раз'
+        )
+    })
+})

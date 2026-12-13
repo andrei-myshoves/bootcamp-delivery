@@ -2,7 +2,7 @@ import { isHTTPError, isNetworkError, isTimeoutError } from 'ky'
 
 import type { OrderDraftField } from './createOrderDto'
 
-/** Why a request to the delivery API failed. Shared by the order and the delivery calculation. */
+/** Why a request to the API failed. Shared by the order, the delivery calculation and the sign-in code. */
 export type RequestError =
     /** The backend rejected the data (4xx or `success: false`); `reason` is its own explanation or null. */
     | { kind: 'rejected'; reason: string | null }
@@ -45,7 +45,7 @@ export function getBackendReason(body: unknown): string | null {
     return null
 }
 
-/** Classifies an error thrown by a delivery API request (order or calculation). */
+/** Classifies an error thrown by an API request (order, calculation or sign-in code). */
 export function toRequestError(error: unknown): RequestError {
     if (isHTTPError(error)) {
         if (error.response.status >= HTTP_SERVER_ERROR_MIN_STATUS) {
