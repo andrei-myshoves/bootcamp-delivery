@@ -15,9 +15,7 @@ interface FooterProps {
     className?: string
 }
 
-
 const PATHS_WITHOUT_FOOTER = new Set(['/deliverymethod', '/order-review', '/order-success', '/sign-in'])
-
 
 const FALLBACK_TOTAL_IN_KOPECKS = 25_000
 
