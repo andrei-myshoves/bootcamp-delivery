@@ -150,4 +150,115 @@ describe.each(steps)('address step $name', ({ Page, nextStep, addressOf }) => {
         expect(screen.getByLabelText('Дом')).toHaveValue('10 корпус 1')
         expect(screen.getByLabelText('Квартира')).toHaveValue('007')
     })
+
+    describe('errors after «Продолжить» follow the fields as they are edited', () => {
+        const STREET_REQUIRED = 'Заполните улицу'
+        const HOUSE_REQUIRED = 'Заполните дом'
+        const HOUSE_INVALID = 'Укажите номер дома, например 12, 12А или 5/2'
+        const APARTMENT_REQUIRED = 'Заполните квартиру'
+
+        it('shows nothing while typing before the first check', async () => {
+            const user = userEvent.setup()
+            renderPage()
+
+            await user.type(screen.getByLabelText('Дом'), '-1')
+
+            expect(screen.queryByText(HOUSE_INVALID)).not.toBeInTheDocument()
+            expect(screen.queryByText(HOUSE_REQUIRED)).not.toBeInTheDocument()
+        })
+
+        it('removes the error of a fixed field and keeps the errors of the others', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+
+            await user.type(screen.getByLabelText('Улица'), 'Новорогожская')
+
+            expect(screen.queryByText(STREET_REQUIRED)).not.toBeInTheDocument()
+            expect(screen.getByText(HOUSE_REQUIRED)).toBeInTheDocument()
+            expect(screen.getByText(APARTMENT_REQUIRED)).toBeInTheDocument()
+        })
+
+        it('keeps the error while the value is still invalid, with the reason that applies now', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+
+            await user.type(screen.getByLabelText('Дом'), '-1')
+
+            expect(screen.queryByText(HOUSE_REQUIRED)).not.toBeInTheDocument()
+            expect(screen.getByText(HOUSE_INVALID)).toBeInTheDocument()
+            expect(screen.getByText(STREET_REQUIRED)).toBeInTheDocument()
+        })
+
+        it('shows the error again when a fixed field is broken again', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+
+            await user.type(screen.getByLabelText('Дом'), '12')
+            expect(screen.queryByText(HOUSE_REQUIRED)).not.toBeInTheDocument()
+
+            await user.clear(screen.getByLabelText('Дом'))
+
+            expect(screen.getByText(HOUSE_REQUIRED)).toBeInTheDocument()
+        })
+
+        it('does not touch the errors when only the optional courier note changes', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+
+            await user.type(screen.getByLabelText('Заметка для курьера'), 'Домофон 17')
+
+            expect(screen.getByText(STREET_REQUIRED)).toBeInTheDocument()
+            expect(screen.getByText(HOUSE_REQUIRED)).toBeInTheDocument()
+            expect(screen.getByText(APARTMENT_REQUIRED)).toBeInTheDocument()
+        })
+
+        it('checks every field again on the next «Продолжить» and moves on once all are fixed', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+            await user.type(screen.getByLabelText('Улица'), 'Новорогожская')
+
+            await user.click(continueButton())
+
+            expect(screen.queryByText(STREET_REQUIRED)).not.toBeInTheDocument()
+            expect(screen.getByText(HOUSE_REQUIRED)).toBeInTheDocument()
+            expect(screen.getByText(APARTMENT_REQUIRED)).toBeInTheDocument()
+            expect(router.navigate).not.toHaveBeenCalled()
+
+            await user.type(screen.getByLabelText('Дом'), '24')
+            await user.type(screen.getByLabelText('Квартира'), '17')
+            await user.click(continueButton())
+
+            expect(router.navigate).toHaveBeenCalledWith({ to: nextStep })
+        })
+    })
+})
+
+// Only «Куда доставить» ties the error texts to its inputs (aria-invalid, aria-describedby).
+describe('address step «Куда доставить» field states', () => {
+    beforeEach(() => {
+        localStorage.clear()
+        router.navigate.mockReset()
+    })
+
+    it('marks only the fields that still have an error as invalid', async () => {
+        const user = userEvent.setup()
+        render(
+            <StoreContext value={new RootStore()}>
+                <DeliveryAddressPage />
+            </StoreContext>
+        )
+        await user.click(screen.getByRole('button', { name: 'Продолжить' }))
+
+        await user.type(screen.getByLabelText('Улица'), 'Евдокима Огнева')
+
+        expect(screen.getByLabelText('Улица')).not.toHaveAttribute('aria-invalid')
+        expect(screen.getByLabelText('Улица')).not.toHaveAttribute('aria-describedby')
+        expect(screen.getByLabelText('Дом')).toHaveAttribute('aria-invalid', 'true')
+        expect(screen.getByLabelText('Дом')).toHaveAccessibleDescription('Заполните дом')
+    })
 })

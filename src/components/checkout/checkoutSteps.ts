@@ -16,7 +16,6 @@ export const CHECKOUT_BREADCRUMB_KEYS = [
     'orderReview.breadcrumb',
 ] as const
 
-/** i18n keys of the payer labels. */
 export const PAYER_LABEL_KEYS: Record<Payer, string> = {
     receiver: 'deliveryPayment.payerReceiver',
     sender: 'deliveryPayment.payerSender',
@@ -25,7 +24,7 @@ export const PAYER_LABEL_KEYS: Record<Payer, string> = {
 /** i18n key of every error a field can have: `KEYS[field][error]`. */
 type ErrorKeys<Errors> = { [Field in keyof Errors]: Record<NonNullable<Errors[Field]> & FieldError, string> }
 
-/** i18n keys of the «Получатель» / «Отправитель» field errors. */
+/** i18n keys of the person field errors, shared by «Получатель» and «Отправитель». */
 const PERSON_ERROR_KEYS: ErrorKeys<PersonErrors> = {
     lastName: { required: 'recipient.fillLastName', invalid: 'recipient.invalidName' },
     firstName: { required: 'recipient.fillFirstName', invalid: 'recipient.invalidName' },
@@ -40,7 +39,6 @@ const ADDRESS_ERROR_KEYS: ErrorKeys<AddressErrors> = {
     apartment: { required: 'pickupAddress.fillApartment', invalid: 'pickupAddress.invalidApartment' },
 }
 
-/** Texts of the address errors by field, shown under the inputs of «Откуда забрать» and «Куда доставить». */
 export function getAddressErrorMessages(
     errors: Partial<AddressErrors>,
     t: TFunction
@@ -54,7 +52,6 @@ export function getAddressErrorMessages(
     }
 }
 
-/** Texts of the person errors by field, shown under the inputs of «Получатель» and «Отправитель». */
 export function getPersonErrorMessages(
     errors: Partial<PersonErrors>,
     t: TFunction

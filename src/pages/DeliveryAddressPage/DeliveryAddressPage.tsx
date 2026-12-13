@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
-import { type ChangeEvent, useId, useState } from 'react'
+import { type ChangeEvent, useId } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
@@ -13,13 +13,9 @@ import { Checkbox } from '@/components/ui/checkbox/Checkbox'
 import { InfoTooltip } from '@/components/ui/info-tooltip/InfoTooltip'
 import { Input } from '@/components/ui/input/Input'
 import { getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
+import { useFieldErrors } from '@/components/checkout/useFieldErrors'
 import { useStore } from '@/hooks/useStore'
-import {
-    type AddressErrors,
-    getAddressErrors,
-    isAddressValid,
-    toApartmentInput,
-} from '@/shared/lib/checkout-validation'
+import { getAddressErrors, isAddressValid, toApartmentInput } from '@/shared/lib/checkout-validation'
 import type { AddressData } from '@/store/DeliveryCalculatorStore'
 
 type AddressField = keyof AddressData
@@ -35,7 +31,7 @@ const DeliveryAddressPage = () => {
     const fieldIdPrefix = useId()
     const leaveAtDoorId = useId()
 
-    const [errors, setErrors] = useState<Partial<AddressErrors>>({})
+    const { errors, validateAll, revalidateField } = useFieldErrors(getAddressErrors)
 
     const { deliveryAddress, leaveAtDoor } = deliveryCalculatorStore
     const baseSummaryRows = useOrderSummaryRows()
@@ -59,10 +55,17 @@ const DeliveryAddressPage = () => {
     }
 
     const handleFieldChange = (field: AddressField) => (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setDeliveryAddress({
+        const updated = {
             ...deliveryAddress,
             [field]: field === 'apartment' ? toApartmentInput(event.target.value) : event.target.value,
-        })
+        }
+
+        deliveryCalculatorStore.setDeliveryAddress(updated)
+
+        // Once the form was checked, only the changed field's error is updated; the courier note never has one.
+        if (field !== 'courierNote') {
+            revalidateField(field, updated)
+        }
     }
 
     const handleLeaveAtDoorChange = (checked: boolean | 'indeterminate') => {
@@ -70,7 +73,7 @@ const DeliveryAddressPage = () => {
     }
 
     const handleContinue = () => {
-        setErrors(getAddressErrors(deliveryAddress))
+        validateAll(deliveryAddress)
 
         if (!isAddressValid(deliveryAddress)) {
             return

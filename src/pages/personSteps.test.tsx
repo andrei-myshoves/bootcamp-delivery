@@ -246,4 +246,94 @@ describe.each(steps)('person step $name', ({ Page, nextStep, storageKey, personO
             expect(router.navigate).toHaveBeenCalledWith({ to: nextStep })
         }
     )
+
+    describe('errors after «Продолжить» follow the fields as they are edited', () => {
+        const NAME_INVALID =
+            'Используйте только русские или только латинские буквы; части имени разделяйте одним пробелом или дефисом'
+        const PHONE_INVALID = 'Введите номер в формате +7 и 10 цифр'
+
+        it('shows nothing while typing before the first check', async () => {
+            const user = userEvent.setup()
+            renderPage()
+
+            await user.type(screen.getByLabelText('Фамилия'), 'Иванов1')
+
+            expect(screen.queryByText(NAME_INVALID)).not.toBeInTheDocument()
+        })
+
+        it('removes the error of a fixed field and keeps the errors of the others', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+
+            await user.type(screen.getByLabelText('Фамилия'), 'Иванов')
+
+            expect(screen.queryByText('Заполните фамилию')).not.toBeInTheDocument()
+            expect(screen.getByText('Заполните имя')).toBeInTheDocument()
+            expect(screen.getByText('Заполните телефон')).toBeInTheDocument()
+        })
+
+        it('keeps the error while the value is still invalid, with the reason that applies now', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+
+            await user.type(screen.getByLabelText('Телефон'), '+7 999 123')
+
+            expect(screen.queryByText('Заполните телефон')).not.toBeInTheDocument()
+            expect(screen.getByText(PHONE_INVALID)).toBeInTheDocument()
+
+            await user.type(screen.getByLabelText('Телефон'), ' 45 67')
+
+            expect(screen.queryByText(PHONE_INVALID)).not.toBeInTheDocument()
+            expect(screen.getByText('Заполните фамилию')).toBeInTheDocument()
+        })
+
+        it('shows the error again when a fixed field is broken again', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+
+            await user.type(screen.getByLabelText('Имя'), 'Иван')
+            expect(screen.queryByText('Заполните имя')).not.toBeInTheDocument()
+
+            await user.type(screen.getByLabelText('Имя'), '1')
+
+            expect(screen.getByText(NAME_INVALID)).toBeInTheDocument()
+        })
+
+        it('checks the optional middle name only once it is edited, and drops its error when it is cleared', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+
+            await user.type(screen.getByLabelText('Отчество'), 'Иванович!')
+            expect(screen.getByText(NAME_INVALID)).toBeInTheDocument()
+
+            await user.clear(screen.getByLabelText('Отчество'))
+
+            expect(screen.queryByText(NAME_INVALID)).not.toBeInTheDocument()
+            expect(screen.getByText('Заполните фамилию')).toBeInTheDocument()
+        })
+
+        it('checks every field again on the next «Продолжить» and moves on once all are fixed', async () => {
+            const user = userEvent.setup()
+            renderPage()
+            await user.click(continueButton())
+            await user.type(screen.getByLabelText('Фамилия'), 'Иванов')
+
+            await user.click(continueButton())
+
+            expect(screen.queryByText('Заполните фамилию')).not.toBeInTheDocument()
+            expect(screen.getByText('Заполните имя')).toBeInTheDocument()
+            expect(screen.getByText('Заполните телефон')).toBeInTheDocument()
+            expect(router.navigate).not.toHaveBeenCalled()
+
+            await user.type(screen.getByLabelText('Имя'), 'Иван')
+            await user.type(screen.getByLabelText('Телефон'), '+7 999 123 45 67')
+            await user.click(continueButton())
+
+            expect(router.navigate).toHaveBeenCalledWith({ to: nextStep })
+        })
+    })
 })
