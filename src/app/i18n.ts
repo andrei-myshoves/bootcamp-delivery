@@ -59,7 +59,7 @@ i18n.use(initReactI18next).init({
                     continue: 'Продолжить',
                     sending: 'Отправляем код…',
                     fillPhone: 'Заполните телефон',
-                    invalidPhone: 'Введите номер полностью: +7 и 10 цифр',
+                    invalidPhone: 'Введите номер полностью: +{{countryCode}} и {{length}} цифр',
                     codeSent: 'Проверочный код отправлен на номер {{phone}}',
                     back: 'Назад',
                     codeTitle: 'Проверочный код',

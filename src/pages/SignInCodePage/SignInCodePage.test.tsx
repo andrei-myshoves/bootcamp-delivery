@@ -73,6 +73,18 @@ describe('SignInCodePage', () => {
         expect(codeInput()).toHaveAttribute('autocomplete', 'one-time-code')
     })
 
+    it('shows a Polish number the code was sent to in its own format', () => {
+        runInAction(() => {
+            store.authStore.setPhone('+48 512 345 678')
+            store.authStore.sentOtp = { phone: '+48512345678', retryDelay: 120000, sentAt: Date.now() }
+        })
+        renderPage()
+
+        expect(screen.getByText(/Проверочный код отправлен на номер/).textContent).toBe(
+            'Проверочный код отправлен на номер +48 512 345 678'
+        )
+    })
+
     it('sends the user to the phone step when no code was sent', () => {
         renderPage()
 

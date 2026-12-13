@@ -155,11 +155,19 @@ export class AuthStore {
             return false
         }
 
+        const numericCode = Number(code)
+
+        if (!Number.isSafeInteger(numericCode)) {
+            this.confirmOtpError = { kind: 'rejected', reason: null }
+
+            return false
+        }
+
         this.isConfirmingOtp = true
         this.confirmOtpError = null
 
         try {
-            const response = await signIn({ phone: sentOtp.phone, code: Number(code) })
+            const response = await signIn({ phone: sentOtp.phone, code: numericCode })
             const { token } = response
             const user = toUser(response.user)
 

@@ -85,6 +85,43 @@ describe('AuthStore sign-in and session', () => {
             expect(localStorage.length).toBe(1)
         })
 
+        it('signs in with a Polish number in the +48 format the API accepted', async () => {
+            store.setPhone('+48 512 345 678')
+            answer(() => jsonResponse({ success: true, retryDelay: 120000 }, 201))
+            await expect(store.requestOtp()).resolves.toBe(true)
+            store.setCode('345231')
+            answer(() => jsonResponse({ ...signedIn, user: { ...user, phone: '+48512345678' } }))
+
+            await expect(store.confirmOtp()).resolves.toBe(true)
+
+            expect(sent.map(({ path, body }) => ({ path, body }))).toEqual([
+                { path: '/api/v1/auth/otp', body: { phone: '+48512345678' } },
+                { path: '/api/v1/users/signin', body: { phone: '+48512345678', code: 345231 } },
+            ])
+            expect(store.user?.phone).toBe('+48512345678')
+        })
+
+        it('sends a code with a leading zero as the number the contract requires, which drops the zero', async () => {
+            await requestCode()
+            store.setCode('012345')
+            answer(() => jsonResponse(signedIn))
+
+            await store.confirmOtp()
+
+            expect(store.code).toBe('')
+            expect(sent[0].body).toEqual({ phone: '89131234567', code: 12345 })
+        })
+
+        it('does not send a code too long to be sent as an exact number and asks to check it', async () => {
+            await requestCode()
+            store.setCode('12345678901234567890')
+
+            await expect(store.confirmOtp()).resolves.toBe(false)
+
+            expect(fetchMock).not.toHaveBeenCalled()
+            expect(store.confirmOtpError).toEqual({ kind: 'rejected', reason: null })
+        })
+
         it('keeps only digits of a typed or pasted code', () => {
             store.setCode(' 345-231 ')
 

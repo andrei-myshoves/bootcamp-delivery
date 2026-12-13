@@ -181,6 +181,28 @@ test.describe('OTP sign-in errors and resend', () => {
         expect(recorded.otp).toEqual([{ phone: '89131234567' }, { phone: '89131234567' }])
     })
 
+    test('signs in with a Polish number typed with +48', async ({ page }) => {
+        const recorded = await mockAuthApi(page, {
+            signIn: route =>
+                route.fulfill({ json: { success: true, user: { ...user, phone: '+48512345678' }, token: TOKEN } }),
+        })
+        await page.goto('/sign-in')
+        const phone = page.getByLabel('Телефон')
+
+        await phone.pressSequentially('+48512345678')
+        await expect(phone).toHaveValue('+48 512 345 678')
+        await page.getByRole('button', { name: 'Продолжить' }).click()
+
+        await expect(page).toHaveURL('/sign-in/code')
+        await expect(page.getByText(/Проверочный код отправлен на номер \+48.512.345.678/)).toBeVisible()
+        await page.getByRole('textbox', { name: 'Код', exact: true }).fill('345231')
+        await signInButton(page).click()
+
+        await expect(page).toHaveURL('/profile')
+        expect(recorded.otp).toEqual([{ phone: '+48512345678' }])
+        expect(recorded.signIn).toEqual([{ phone: '+48512345678', code: 345231 }])
+    })
+
     test('returns to the phone step to change the number', async ({ page }) => {
         await mockAuthApi(page)
         await requestCode(page, 'Продолжить')

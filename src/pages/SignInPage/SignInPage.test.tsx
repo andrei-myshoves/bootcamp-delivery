@@ -92,6 +92,38 @@ describe('SignInPage', () => {
         expect(phoneInput()).not.toHaveAttribute('aria-invalid')
     })
 
+    it('takes a Polish number typed with +48 and asks for its 9 digits while it is incomplete', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await user.type(phoneInput(), '+48512345')
+
+        await user.click(submitButton())
+
+        expect(phoneInput()).toHaveValue('+48 512 345')
+        expect(phoneInput()).toHaveAccessibleDescription('Введите номер полностью: +48 и 9 цифр')
+        expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('requests the code for a pasted Polish number in the +48 format', async () => {
+        const user = userEvent.setup()
+        fetchMock.mockImplementationOnce(async input => {
+            const body: unknown = await new Request(input).clone().json()
+            expect(body).toEqual({ phone: '+48512345678' })
+
+            return jsonResponse({ success: true, retryDelay: 120000 }, 201)
+        })
+        renderPage()
+        await user.click(phoneInput())
+        await user.paste('+48 512 345 678')
+
+        expect(phoneInput()).toHaveValue('+48 512 345 678')
+
+        await user.click(submitButton())
+
+        await vi.waitFor(() => expect(router.navigate).toHaveBeenCalledWith({ to: '/sign-in/code' }))
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
     it('shows the loading state and blocks the button while the code is requested', async () => {
         const user = userEvent.setup()
         let answer: (response: Response) => void = () => {}

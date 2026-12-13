@@ -1,22 +1,64 @@
-const NATIONAL_NUMBER_LENGTH = 10
-const DIGIT_GROUPS = [3, 3, 2, 2]
+interface PhoneRule {
+    countryCode: string
+    apiPrefix: string
+    digitGroups: readonly number[]
+}
 
-const toNationalDigits = (value: string): string => {
-    const digits = value.replace(/\D/g, '')
-    const hasCountryCode = value.trimStart().startsWith('+') || /^[78]/.test(digits)
+const RUSSIAN_PHONE: PhoneRule = { countryCode: '7', apiPrefix: '8', digitGroups: [3, 3, 2, 2] }
+const POLISH_PHONE: PhoneRule = { countryCode: '48', apiPrefix: '+48', digitGroups: [3, 3, 3] }
 
-    return (hasCountryCode ? digits.slice(1) : digits).slice(0, NATIONAL_NUMBER_LENGTH)
+const nationalLength = (rule: PhoneRule): number => rule.digitGroups.reduce((sum, size) => sum + size, 0)
+
+const startsWithPlus = (value: string): boolean => value.trimStart().startsWith('+')
+
+const toDigits = (value: string): string => value.replace(/\D/g, '')
+
+const isTypingPolishCode = (value: string): boolean => {
+    const digits = toDigits(value)
+
+    return startsWithPlus(value) && digits.length > 0 && POLISH_PHONE.countryCode.startsWith(digits)
+}
+
+const getRule = (value: string): PhoneRule => {
+    const isPolish = startsWithPlus(value) && toDigits(value).startsWith(POLISH_PHONE.countryCode)
+
+    return isPolish || isTypingPolishCode(value) ? POLISH_PHONE : RUSSIAN_PHONE
+}
+
+const toNationalDigits = (value: string, rule: PhoneRule): string => {
+    const digits = toDigits(value)
+
+    if (rule === POLISH_PHONE) {
+        return digits.slice(POLISH_PHONE.countryCode.length, POLISH_PHONE.countryCode.length + nationalLength(rule))
+    }
+
+    const hasCountryCode = startsWithPlus(value) ? digits.startsWith(RUSSIAN_PHONE.countryCode) : /^[78]/.test(digits)
+
+    return (hasCountryCode ? digits.slice(1) : digits).slice(0, nationalLength(rule))
+}
+
+export function getPhoneRule(value: string): { countryCode: string; length: number } {
+    const rule = getRule(value)
+
+    return { countryCode: rule.countryCode, length: nationalLength(rule) }
 }
 
 export function formatPhoneInput(value: string): string {
-    if (!/\d/.test(value)) {
-        return ''
+    const digits = toDigits(value)
+
+    if (!digits) {
+        return startsWithPlus(value) ? '+' : ''
     }
 
-    let rest = toNationalDigits(value)
+    if (isTypingPolishCode(value) && digits.length < POLISH_PHONE.countryCode.length) {
+        return `+${digits}`
+    }
+
+    const rule = getRule(value)
+    let rest = toNationalDigits(value, rule)
     const groups: string[] = []
 
-    for (const size of DIGIT_GROUPS) {
+    for (const size of rule.digitGroups) {
         if (!rest) {
             break
         }
@@ -25,11 +67,12 @@ export function formatPhoneInput(value: string): string {
         rest = rest.slice(size)
     }
 
-    return ['+7', ...groups].join(' ')
+    return [`+${rule.countryCode}`, ...groups].join(' ')
 }
 
 export function toApiPhone(value: string): string | null {
-    const national = toNationalDigits(value)
+    const rule = getRule(value)
+    const national = toNationalDigits(value, rule)
 
-    return national.length === NATIONAL_NUMBER_LENGTH ? `8${national}` : null
+    return national.length === nationalLength(rule) ? `${rule.apiPrefix}${national}` : null
 }

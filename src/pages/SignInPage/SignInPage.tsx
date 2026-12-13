@@ -7,7 +7,7 @@ import { Logo } from '@/components/layout/header/Logo'
 import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
 import { useStore } from '@/hooks/useStore'
-import { toApiPhone } from '@/shared/lib/phone-mask'
+import { getPhoneRule, toApiPhone } from '@/shared/lib/phone-mask'
 import type { RequestError } from '@/store/DeliveryCalculatorStore/requestError'
 
 const REQUEST_ERROR_KEYS: Record<RequestError['kind'], string> = {
@@ -17,7 +17,7 @@ const REQUEST_ERROR_KEYS: Record<RequestError['kind'], string> = {
 }
 
 const getPhoneErrorKey = (phone: string): string | null => {
-    if (!phone) {
+    if (!/\d/.test(phone)) {
         return 'auth.fillPhone'
     }
 
@@ -82,7 +82,7 @@ const SignInPage = observer(function SignInPage() {
 
                             {phoneErrorKey && (
                                 <p id={phoneErrorId} className="text-destructive text-sm">
-                                    {t(phoneErrorKey)}
+                                    {t(phoneErrorKey, getPhoneRule(phone))}
                                 </p>
                             )}
                         </div>
