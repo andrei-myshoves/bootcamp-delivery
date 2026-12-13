@@ -3,12 +3,11 @@ import { runInAction } from 'mobx'
 import { expect, userEvent, within } from 'storybook/test'
 
 import { StoreContext } from '@/app/providers/StoreProvider'
-import type { AuthStore } from '@/store/AuthStore'
+import type { AuthStore } from '@/store/AuthStore/AuthStore'
 import { RootStore } from '@/store/RootStore'
 
 import SignInPage from './SignInPage'
 
-/** Provides a store whose sign-in state is set by `prepare`; no request is sent from the stories. */
 const withAuthState =
     (prepare: (authStore: AuthStore) => void = () => {}): Decorator =>
     Story => {
@@ -32,12 +31,10 @@ export default meta
 
 type Story = StoryObj<typeof SignInPage>
 
-/** Figma «Вход в личный кабинет» (desktop) and «Вход» (mobile): an empty phone. */
 export const Default: Story = {
     decorators: [withAuthState()],
 }
 
-/** Figma mobile «Вход» with a typed number. */
 export const Filled: Story = {
     decorators: [withAuthState(authStore => authStore.setPhone('+7 913 123 45 67'))],
 }

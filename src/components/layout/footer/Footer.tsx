@@ -15,10 +15,10 @@ interface FooterProps {
     className?: string
 }
 
-/** Pages without any mobile footer (Figma: «Способ отправки», «Проверка данных», «Заявка отправлена», «Вход»). */
+
 const PATHS_WITHOUT_FOOTER = new Set(['/deliverymethod', '/order-review', '/order-success', '/sign-in'])
 
-/** «от 250 ₽» placeholder from Figma, shown until a tariff is selected; prices are in kopecks. */
+
 const FALLBACK_TOTAL_IN_KOPECKS = 25_000
 
 export function Footer({ className }: FooterProps) {

@@ -26,7 +26,6 @@ describe('SignInPage', () => {
         )
 
     const phoneInput = () => screen.getByLabelText('Телефон')
-    // Desktop calls the button «Войти», mobile «Продолжить»; jsdom applies no media queries and sees both texts.
     const submitButton = () => screen.getByRole('button')
 
     beforeEach(() => {
@@ -101,7 +100,6 @@ describe('SignInPage', () => {
 
         answer(jsonResponse({ success: true, retryDelay: 120000 }, 201))
 
-        // Non-breaking spaces keep the number on one line; toHaveTextContent would normalise them away.
         expect((await screen.findByRole('status')).textContent).toBe(
             'Проверочный код отправлен на номер +7\u00A0913\u00A0123\u00A045\u00A067'
         )

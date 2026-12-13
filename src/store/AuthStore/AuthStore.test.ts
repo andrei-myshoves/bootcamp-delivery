@@ -22,7 +22,6 @@ describe('AuthStore.requestOtp', () => {
     it('sends POST /api/v1/auth/otp with the phone in the API format and keeps the confirmed code', async () => {
         let sent: { path: string; method: string; body: unknown } | undefined
 
-        // The body is read while the request is in flight: ky consumes it afterwards.
         fetchMock.mockImplementationOnce(async input => {
             const request = new Request(input)
             sent = { path: new URL(request.url).pathname, method: request.method, body: await request.clone().json() }

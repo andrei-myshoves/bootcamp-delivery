@@ -9,7 +9,6 @@ import { useStore } from '@/hooks/useStore'
 import { formatPhoneInput, toApiPhone } from '@/shared/lib/phone-mask'
 import type { RequestError } from '@/store/DeliveryCalculatorStore/requestError'
 
-// The number must not break across lines: «+7» alone at the end of a line reads as a different number.
 const NO_BREAK_SPACE = '\u00A0'
 
 const REQUEST_ERROR_KEYS: Record<RequestError['kind'], string> = {
@@ -26,18 +25,12 @@ const getPhoneErrorKey = (phone: string): string | null => {
     return toApiPhone(phone) ? null : 'auth.invalidPhone'
 }
 
-/**
- * «Авторизация»: requests a sign-in code for the phone (`POST /auth/otp`). Entering the code is the next screen
- * (BOO-4), so a confirmed request ends here with a message. Desktop is a centred column with the logo; mobile is
- * a left-aligned screen without the logo and calls the button «Продолжить» (Figma).
- */
 const SignInPage = observer(function SignInPage() {
     const { authStore } = useStore()
     const { t } = useTranslation()
     const phoneId = useId()
     const phoneErrorId = `${phoneId}-error`
 
-    // The phone is checked from the first submit on, then on every change, so a fixed number loses its error.
     const [isSubmitted, setIsSubmitted] = useState(false)
 
     const { phone, isRequestingOtp, otpRequestError, sentOtp } = authStore

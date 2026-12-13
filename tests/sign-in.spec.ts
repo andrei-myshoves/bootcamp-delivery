@@ -1,6 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
 
-/** The OTP request is answered here (page.route), so no code is ever sent to a real phone. */
 const OTP_URL = '**/api/v1/auth/otp'
 
 const viewports = [
@@ -12,7 +11,6 @@ const viewports = [
 
 const codeSent = (route: Route) => route.fulfill({ status: 201, json: { success: true, retryDelay: 120000 } })
 
-/** Answers the OTP request with `respond` and records every request body. */
 const mockOtpApi = async (page: Page, respond: (route: Route) => Promise<void>) => {
     const bodies: unknown[] = []
 

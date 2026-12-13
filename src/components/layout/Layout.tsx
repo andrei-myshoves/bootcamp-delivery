@@ -6,7 +6,6 @@ import { Footer } from '@/components/layout/footer/Footer'
 import { hasCheckoutFooter } from '@/components/layout/footer/checkoutFooter'
 import { cn } from '@/shared/lib/utils'
 
-/** Pages without the desktop header (Figma «Вход в личный кабинет» shows only the logo). */
 const PATHS_WITHOUT_HEADER = new Set(['/sign-in'])
 
 interface LayoutProps {
