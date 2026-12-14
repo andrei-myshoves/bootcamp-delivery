@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { isPersonValid } from '@/shared/lib/checkout-validation'
-import { DeliveryCalculatorStore } from '@/store/DeliveryCalculatorStore'
+import { DeliveryCalculatorStore } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 import { readStoredJson, toRecipientData } from './storedDraft'
 

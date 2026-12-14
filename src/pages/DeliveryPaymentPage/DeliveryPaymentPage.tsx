@@ -12,7 +12,7 @@ import { useOrderSummaryRows } from '@/components/checkout/useOrderSummaryRows'
 import { Button } from '@/components/ui/button/Button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group/RadioGroup'
 import { useStore } from '@/hooks/useStore'
-import { isPayer, PAYERS } from '@/store/DeliveryCalculatorStore'
+import { isPayer, PAYERS } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 const STEP = 6
 

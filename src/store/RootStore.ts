@@ -1,5 +1,5 @@
 import { AuthStore } from './AuthStore/AuthStore'
-import { DeliveryCalculatorStore } from './DeliveryCalculatorStore'
+import { DeliveryCalculatorStore } from './DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 export class RootStore {
     readonly authStore: AuthStore

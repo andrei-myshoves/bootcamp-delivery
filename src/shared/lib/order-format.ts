@@ -1,4 +1,4 @@
-import type { AddressData, RecipientData } from '@/store/DeliveryCalculatorStore'
+import type { AddressData, RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 const KOPECKS_IN_RUBLE = 100
 

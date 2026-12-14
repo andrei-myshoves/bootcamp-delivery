@@ -1,7 +1,7 @@
 import { redirect } from '@tanstack/react-router'
 
 import { isAddressValid, isPersonValid } from '@/shared/lib/checkout-validation'
-import { type DeliveryCalculatorStore, isPayer } from '@/store/DeliveryCalculatorStore'
+import { type DeliveryCalculatorStore, isPayer } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { rootStore } from '@/store/RootStore'
 
 export type CheckoutState = Pick<

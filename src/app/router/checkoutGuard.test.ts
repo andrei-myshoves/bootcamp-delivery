@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { DeliveryOption } from '@/store/DeliveryCalculatorStore'
+import type { DeliveryOption } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 import { CHECKOUT_PATHS, type CheckoutState, getCheckoutRedirect } from './checkoutGuard'
 

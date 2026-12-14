@@ -2,7 +2,7 @@ import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { runInAction } from 'mobx'
 
 import { StoreContext } from '@/app/providers/StoreProvider'
-import type { DeliveryOption } from '@/store/DeliveryCalculatorStore'
+import type { DeliveryOption } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { RootStore } from '@/store/RootStore'
 
 import DeliveryMethodPage from './DeliveryMethodPage'

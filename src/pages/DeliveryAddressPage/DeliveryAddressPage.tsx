@@ -16,7 +16,7 @@ import { getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
 import { useFieldErrors } from '@/components/checkout/useFieldErrors'
 import { useStore } from '@/hooks/useStore'
 import { getAddressErrors, isAddressValid, toApartmentInput } from '@/shared/lib/checkout-validation'
-import type { AddressData } from '@/store/DeliveryCalculatorStore'
+import type { AddressData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 type AddressField = keyof AddressData
 

@@ -5,7 +5,7 @@ import {
     isDeliveryOptionType,
 } from '@/shared/api/ky/entities/delivery-order.api'
 import { isAddressValid, isPersonValid } from '@/shared/lib/checkout-validation'
-import { type AddressData, isPayer, type Payer, type RecipientData } from '@/store/DeliveryCalculatorStore'
+import { type AddressData, isPayer, type Payer, type RecipientData } from './types'
 
 /** Exactly the draft values the order request is built from; the caller picks them from the store. */
 export interface OrderDraft {

@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { StoreContext } from '@/app/providers/StoreProvider'
 import RecipientPage from '@/pages/RecipientPage/RecipientPage'
 import SenderPage from '@/pages/SenderPage/SenderPage'
-import type { RecipientData } from '@/store/DeliveryCalculatorStore'
+import type { RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { RootStore } from '@/store/RootStore'
 
 const router = vi.hoisted(() => ({ navigate: vi.fn() }))

@@ -11,7 +11,7 @@ import { ReferralBanner } from '@/components/ui/referral-banner/ReferralBanner'
 import { useStore } from '@/hooks/useStore'
 import { formatPrice } from '@/shared/lib/order-format'
 import { cn } from '@/shared/lib/utils'
-import type { DeliveryOption } from '@/store/DeliveryCalculatorStore'
+import type { DeliveryOption } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 import ReferalBox1 from '@/shared/assets/ReferalBox1.webp'
 import ReferalBox2 from '@/shared/assets/ReferalBox2.webp'

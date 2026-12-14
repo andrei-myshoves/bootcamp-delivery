@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useStore } from '@/hooks/useStore'
 import { formatAddress, formatPerson } from '@/shared/lib/order-format'
-import type { AddressData, Payer, RecipientData } from '@/store/DeliveryCalculatorStore'
+import type { AddressData, Payer, RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 import { PAYER_LABEL_KEYS } from './checkoutSteps'
 import type { OrderSummaryRow } from './OrderSummaryCard'

@@ -5,7 +5,7 @@ import {
     isPayer,
     type PlacedOrder,
     type RecipientData,
-} from '@/store/DeliveryCalculatorStore'
+} from './types'
 
 /**
  * Reading what the store saved in localStorage. The storage can hold anything (an older app version, a manual edit,

@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import type { AddressErrors, FieldError, PersonErrors } from '@/shared/lib/checkout-validation'
-import type { AddressData, Payer, RecipientData } from '@/store/DeliveryCalculatorStore'
+import type { AddressData, Payer, RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 export const CHECKOUT_TOTAL_STEPS = 7
 

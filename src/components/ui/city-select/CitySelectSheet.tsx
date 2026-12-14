@@ -1,7 +1,7 @@
 import { Sheet, SheetContent, SheetHeader, SheetClose, SheetTitle } from '@/components/ui/sheet/sheet'
 import { Button } from '@/components/ui/button/Button'
 import { X, ChevronRight } from 'lucide-react'
-import type { DeliveryPoint } from '@/store/DeliveryCalculatorStore'
+import type { DeliveryPoint } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { CitySelectTrigger } from './CitySelectTrigger'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/utils'

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { StoreContext } from '@/app/providers/StoreProvider'
-import type { PlacedOrder } from '@/store/DeliveryCalculatorStore'
+import type { PlacedOrder } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { RootStore } from '@/store/RootStore'
 
 import OrderCreatedSuccessPage from './OrderCreatedSuccessPage'
