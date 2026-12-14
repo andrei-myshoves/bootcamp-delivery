@@ -33,7 +33,7 @@ describe('AuthStore.requestOtp', () => {
         await expect(store.requestOtp()).resolves.toBe(true)
 
         expect(sent).toEqual({ path: '/api/v1/auth/otp', method: 'POST', body: { phone: '89131234567' } })
-        expect(store.sentOtp).toEqual({ phone: '89131234567', retryDelay: 120000 })
+        expect(store.sentOtp).toEqual({ phone: '89131234567', retryDelay: 120000, sentAt: expect.any(Number) })
         expect(store.otpRequestError).toBeNull()
         expect(store.isRequestingOtp).toBe(false)
     })
@@ -112,7 +112,7 @@ describe('AuthStore.requestOtp', () => {
 
         store.setPhone('+7 913 123 45 678')
 
-        expect(store.sentOtp).toEqual({ phone: '89131234567', retryDelay: 120000 })
+        expect(store.sentOtp).toEqual({ phone: '89131234567', retryDelay: 120000, sentAt: expect.any(Number) })
     })
 
     it('drops the previous result when the number changes', async () => {

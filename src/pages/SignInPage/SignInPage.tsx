@@ -1,15 +1,14 @@
 import { observer } from 'mobx-react-lite'
 import { type ChangeEvent, type FormEvent, useId, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { Logo } from '@/components/layout/header/Logo'
 import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
 import { useStore } from '@/hooks/useStore'
-import { formatPhoneInput, toApiPhone } from '@/shared/lib/phone-mask'
+import { getPhoneRule, toApiPhone } from '@/shared/lib/phone-mask'
 import type { RequestError } from '@/store/DeliveryCalculatorStore/requestError'
-
-const NO_BREAK_SPACE = '\u00A0'
 
 const REQUEST_ERROR_KEYS: Record<RequestError['kind'], string> = {
     rejected: 'auth.errors.rejected',
@@ -18,7 +17,7 @@ const REQUEST_ERROR_KEYS: Record<RequestError['kind'], string> = {
 }
 
 const getPhoneErrorKey = (phone: string): string | null => {
-    if (!phone) {
+    if (!/\d/.test(phone)) {
         return 'auth.fillPhone'
     }
 
@@ -27,20 +26,21 @@ const getPhoneErrorKey = (phone: string): string | null => {
 
 const SignInPage = observer(function SignInPage() {
     const { authStore } = useStore()
+    const navigate = useNavigate()
     const { t } = useTranslation()
     const phoneId = useId()
     const phoneErrorId = `${phoneId}-error`
 
     const [isSubmitted, setIsSubmitted] = useState(false)
 
-    const { phone, isRequestingOtp, otpRequestError, sentOtp } = authStore
+    const { phone, isRequestingOtp, otpRequestError } = authStore
     const phoneErrorKey = isSubmitted ? getPhoneErrorKey(phone) : null
 
     const handlePhoneChange = (event: ChangeEvent<HTMLInputElement>) => {
         authStore.setPhone(event.target.value)
     }
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
         setIsSubmitted(true)
 
@@ -48,7 +48,9 @@ const SignInPage = observer(function SignInPage() {
             return
         }
 
-        void authStore.requestOtp()
+        if (authStore.isSentOtpActive() || (await authStore.requestOtp())) {
+            void navigate({ to: '/sign-in/code' })
+        }
     }
 
     return (
@@ -80,7 +82,7 @@ const SignInPage = observer(function SignInPage() {
 
                             {phoneErrorKey && (
                                 <p id={phoneErrorId} className="text-destructive text-sm">
-                                    {t(phoneErrorKey)}
+                                    {t(phoneErrorKey, getPhoneRule(phone))}
                                 </p>
                             )}
                         </div>
@@ -101,14 +103,6 @@ const SignInPage = observer(function SignInPage() {
                         {otpRequestError && (
                             <p role="alert" className="text-destructive text-sm">
                                 {t(REQUEST_ERROR_KEYS[otpRequestError.kind])}
-                            </p>
-                        )}
-
-                        {sentOtp && (
-                            <p role="status" className="text-sm">
-                                {t('auth.codeSent', {
-                                    phone: formatPhoneInput(sentOtp.phone).replaceAll(' ', NO_BREAK_SPACE),
-                                })}
                             </p>
                         )}
                     </div>

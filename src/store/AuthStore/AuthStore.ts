@@ -1,13 +1,44 @@
+import { isHTTPError } from 'ky'
 import { makeAutoObservable, runInAction } from 'mobx'
 
-import { createOtp } from '@/shared/api/ky/entities/auth.api'
+import { createOtp, getSession, signIn, type User } from '@/shared/api/ky/entities/auth.api'
+import { clearSessionToken, readSessionToken, saveSessionToken } from '@/shared/api/ky/session-token'
 import { formatPhoneInput, toApiPhone } from '@/shared/lib/phone-mask'
 import { type RequestError, toRequestError } from '@/store/DeliveryCalculatorStore/requestError'
 
 export interface SentOtp {
     phone: string
     retryDelay: number
+    sentAt: number
 }
+
+export type SessionStatus = 'unknown' | 'checking' | 'authenticated' | 'anonymous' | 'unconfirmed'
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+
+const OPTIONAL_USER_FIELDS = ['firstname', 'middlename', 'lastname', 'email', 'city'] as const
+
+const SESSION_REJECTED_STATUSES = new Set([401, 403])
+
+export const toUser = (value: unknown): User | null => {
+    if (!isRecord(value) || typeof value._id !== 'string' || !value._id || typeof value.phone !== 'string') {
+        return null
+    }
+
+    const user: User = { _id: value._id, phone: value.phone }
+
+    for (const field of OPTIONAL_USER_FIELDS) {
+        const fieldValue = value[field]
+
+        if (typeof fieldValue === 'string') {
+            user[field] = fieldValue
+        }
+    }
+
+    return user
+}
+
+export const toOtpCodeInput = (value: string): string => value.replace(/\D/g, '')
 
 export class AuthStore {
     phone = ''
@@ -15,8 +46,30 @@ export class AuthStore {
     otpRequestError: RequestError | null = null
     sentOtp: SentOtp | null = null
 
+    code = ''
+    isConfirmingOtp = false
+    confirmOtpError: RequestError | null = null
+
+    user: User | null = null
+    sessionStatus: SessionStatus = 'unknown'
+    private sessionCheck: Promise<void> | null = null
+
     constructor() {
         makeAutoObservable(this)
+    }
+
+    get isAuthenticated(): boolean {
+        return this.sessionStatus === 'authenticated'
+    }
+
+    isSentOtpActive(): boolean {
+        const { sentOtp } = this
+
+        return (
+            sentOtp !== null &&
+            sentOtp.phone === toApiPhone(this.phone) &&
+            sentOtp.sentAt + sentOtp.retryDelay > Date.now()
+        )
     }
 
     setPhone = (value: string) => {
@@ -29,6 +82,19 @@ export class AuthStore {
         this.phone = phone
         this.otpRequestError = null
         this.sentOtp = null
+        this.code = ''
+        this.confirmOtpError = null
+    }
+
+    setCode = (value: string) => {
+        const code = toOtpCodeInput(value)
+
+        if (code === this.code) {
+            return
+        }
+
+        this.code = code
+        this.confirmOtpError = null
     }
 
     requestOtp = async (): Promise<boolean> => {
@@ -40,27 +106,33 @@ export class AuthStore {
 
         this.isRequestingOtp = true
         this.otpRequestError = null
-        this.sentOtp = null
 
         try {
             const response = await createOtp({ phone })
             const { retryDelay } = response
 
-            runInAction(() => {
+            return runInAction(() => {
                 if (toApiPhone(this.phone) !== phone) {
-                    return
+                    return false
                 }
 
                 if (!response.success) {
                     this.otpRequestError = { kind: 'rejected', reason: response.reason ?? null }
-                } else if (typeof retryDelay !== 'number') {
-                    this.otpRequestError = { kind: 'server' }
-                } else {
-                    this.sentOtp = { phone, retryDelay }
-                }
-            })
 
-            return this.sentOtp !== null
+                    return false
+                }
+
+                if (typeof retryDelay !== 'number') {
+                    this.otpRequestError = { kind: 'server' }
+
+                    return false
+                }
+
+                this.sentOtp = { phone, retryDelay, sentAt: Date.now() }
+                this.confirmOtpError = null
+
+                return true
+            })
         } catch (error) {
             runInAction(() => {
                 if (toApiPhone(this.phone) === phone) {
@@ -74,5 +146,130 @@ export class AuthStore {
                 this.isRequestingOtp = false
             })
         }
+    }
+
+    confirmOtp = async (): Promise<boolean> => {
+        const { sentOtp, code } = this
+
+        if (!sentOtp || !code || this.isConfirmingOtp) {
+            return false
+        }
+
+        const numericCode = Number(code)
+
+        if (!Number.isSafeInteger(numericCode)) {
+            this.confirmOtpError = { kind: 'rejected', reason: null }
+
+            return false
+        }
+
+        this.isConfirmingOtp = true
+        this.confirmOtpError = null
+
+        try {
+            const response = await signIn({ phone: sentOtp.phone, code: numericCode })
+            const { token } = response
+            const user = toUser(response.user)
+
+            return runInAction(() => {
+                if (response.success && typeof token === 'string' && token.trim() && user) {
+                    this.startSession(token, user)
+
+                    return true
+                }
+
+                if (this.code === code) {
+                    this.confirmOtpError = response.success
+                        ? { kind: 'server' }
+                        : { kind: 'rejected', reason: response.reason ?? null }
+                }
+
+                return false
+            })
+        } catch (error) {
+            runInAction(() => {
+                if (this.code === code) {
+                    this.confirmOtpError = toRequestError(error)
+                }
+            })
+
+            return false
+        } finally {
+            runInAction(() => {
+                this.isConfirmingOtp = false
+            })
+        }
+    }
+
+    restoreSession = (): Promise<void> => {
+        if (this.sessionStatus === 'unconfirmed') {
+            this.sessionCheck = null
+        }
+
+        this.sessionCheck ??= this.checkSession()
+
+        return this.sessionCheck
+    }
+
+    private checkSession = async () => {
+        const token = readSessionToken()
+
+        if (!token) {
+            runInAction(() => {
+                this.sessionStatus = 'anonymous'
+            })
+
+            return
+        }
+
+        runInAction(() => {
+            this.sessionStatus = 'checking'
+        })
+
+        try {
+            const response = await getSession()
+            const user = toUser(response.user)
+
+            runInAction(() => {
+                if (readSessionToken() !== token) {
+                    return
+                }
+
+                if (!response.success) {
+                    this.endSession()
+                } else if (user) {
+                    this.user = user
+                    this.sessionStatus = 'authenticated'
+                } else {
+                    this.sessionStatus = 'unconfirmed'
+                }
+            })
+        } catch (error) {
+            runInAction(() => {
+                if (readSessionToken() !== token) {
+                    return
+                }
+
+                if (isHTTPError(error) && SESSION_REJECTED_STATUSES.has(error.response.status)) {
+                    this.endSession()
+                } else {
+                    this.sessionStatus = 'unconfirmed'
+                }
+            })
+        }
+    }
+
+    private startSession(token: string, user: User) {
+        saveSessionToken(token)
+        this.user = user
+        this.sessionStatus = 'authenticated'
+        this.sessionCheck = Promise.resolve()
+        this.code = ''
+    }
+
+    private endSession() {
+        clearSessionToken()
+        this.user = null
+        this.sessionStatus = 'anonymous'
     }
 }

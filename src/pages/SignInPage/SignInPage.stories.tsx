@@ -67,12 +67,3 @@ export const ApiError: Story = {
         }),
     ],
 }
-
-export const CodeSent: Story = {
-    decorators: [
-        withAuthState(authStore => {
-            authStore.setPhone('+7 913 123 45 67')
-            authStore.sentOtp = { phone: '89131234567', retryDelay: 120000 }
-        }),
-    ],
-}

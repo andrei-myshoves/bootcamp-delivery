@@ -10,6 +10,12 @@ import { RootStore } from '@/store/RootStore'
 
 import SignInPage from './SignInPage'
 
+const router = vi.hoisted(() => ({ navigate: vi.fn() }))
+
+vi.mock('@tanstack/react-router', () => ({
+    useNavigate: () => router.navigate,
+}))
+
 vi.mock('@/components/layout/header/Logo', () => ({ Logo: () => null }))
 
 const PHONE_INVALID = 'Введите номер полностью: +7 и 10 цифр'
@@ -30,6 +36,7 @@ describe('SignInPage', () => {
 
     beforeEach(() => {
         fetchMock.mockReset()
+        router.navigate.mockReset()
         vi.stubGlobal('fetch', fetchMock)
         vi.stubGlobal('Request', BrowserLikeRequest)
         store = new RootStore()
@@ -85,6 +92,38 @@ describe('SignInPage', () => {
         expect(phoneInput()).not.toHaveAttribute('aria-invalid')
     })
 
+    it('takes a Polish number typed with +48 and asks for its 9 digits while it is incomplete', async () => {
+        const user = userEvent.setup()
+        renderPage()
+        await user.type(phoneInput(), '+48512345')
+
+        await user.click(submitButton())
+
+        expect(phoneInput()).toHaveValue('+48 512 345')
+        expect(phoneInput()).toHaveAccessibleDescription('Введите номер полностью: +48 и 9 цифр')
+        expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('requests the code for a pasted Polish number in the +48 format', async () => {
+        const user = userEvent.setup()
+        fetchMock.mockImplementationOnce(async input => {
+            const body: unknown = await new Request(input).clone().json()
+            expect(body).toEqual({ phone: '+48512345678' })
+
+            return jsonResponse({ success: true, retryDelay: 120000 }, 201)
+        })
+        renderPage()
+        await user.click(phoneInput())
+        await user.paste('+48 512 345 678')
+
+        expect(phoneInput()).toHaveValue('+48 512 345 678')
+
+        await user.click(submitButton())
+
+        await vi.waitFor(() => expect(router.navigate).toHaveBeenCalledWith({ to: '/sign-in/code' }))
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
     it('shows the loading state and blocks the button while the code is requested', async () => {
         const user = userEvent.setup()
         let answer: (response: Response) => void = () => {}
@@ -100,9 +139,7 @@ describe('SignInPage', () => {
 
         answer(jsonResponse({ success: true, retryDelay: 120000 }, 201))
 
-        expect((await screen.findByRole('status')).textContent).toBe(
-            'Проверочный код отправлен на номер +7\u00A0913\u00A0123\u00A045\u00A067'
-        )
+        await vi.waitFor(() => expect(router.navigate).toHaveBeenCalledWith({ to: '/sign-in/code' }))
         expect(submitButton()).toBeEnabled()
         expect(fetchMock).toHaveBeenCalledTimes(1)
     })
@@ -129,8 +166,23 @@ describe('SignInPage', () => {
         fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, retryDelay: 120000 }, 201))
         await user.click(submitButton())
 
-        expect(await screen.findByRole('status')).toBeInTheDocument()
+        await vi.waitFor(() => expect(router.navigate).toHaveBeenCalledWith({ to: '/sign-in/code' }))
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('goes back to the code step without a new request while the sent code is still valid', async () => {
+        const user = userEvent.setup()
+        fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, retryDelay: 120000 }, 201))
+        renderPage()
+        await user.type(phoneInput(), '9131234567')
+        await user.click(submitButton())
+        await vi.waitFor(() => expect(router.navigate).toHaveBeenCalledTimes(1))
+
+        await user.click(submitButton())
+
+        await vi.waitFor(() => expect(router.navigate).toHaveBeenCalledTimes(2))
+        expect(router.navigate).toHaveBeenLastCalledWith({ to: '/sign-in/code' })
+        expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
     it('explains a lost connection', async () => {

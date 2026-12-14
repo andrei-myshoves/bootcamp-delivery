@@ -20,6 +20,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RecipientRouteImport } from './routes/recipient'
 import { Route as SenderRouteImport } from './routes/sender'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignInCodeRouteImport } from './routes/sign-in_.code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInCodeRoute = SignInCodeRouteImport.update({
+  id: '/sign-in_/code',
+  path: '/sign-in/code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/recipient': typeof RecipientRoute
   '/sender': typeof SenderRoute
   '/sign-in': typeof SignInRoute
+  '/sign-in/code': typeof SignInCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/recipient': typeof RecipientRoute
   '/sender': typeof SenderRoute
   '/sign-in': typeof SignInRoute
+  '/sign-in/code': typeof SignInCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/recipient': typeof RecipientRoute
   '/sender': typeof SenderRoute
   '/sign-in': typeof SignInRoute
+  '/sign-in_/code': typeof SignInCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/recipient'
     | '/sender'
     | '/sign-in'
+    | '/sign-in/code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/recipient'
     | '/sender'
     | '/sign-in'
+    | '/sign-in/code'
   id:
     | '__root__'
     | '/'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/recipient'
     | '/sender'
     | '/sign-in'
+    | '/sign-in_/code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   RecipientRoute: typeof RecipientRoute
   SenderRoute: typeof SenderRoute
   SignInRoute: typeof SignInRoute
+  SignInCodeRoute: typeof SignInCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in_/code': {
+      id: '/sign-in_/code'
+      path: '/sign-in/code'
+      fullPath: '/sign-in/code'
+      preLoaderRoute: typeof SignInCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecipientRoute: RecipientRoute,
   SenderRoute: SenderRoute,
   SignInRoute: SignInRoute,
+  SignInCodeRoute: SignInCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
