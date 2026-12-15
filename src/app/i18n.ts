@@ -81,6 +81,18 @@ i18n.use(initReactI18next).init({
                     },
                 },
 
+                profile: {
+                    title: 'Профиль',
+                    lastName: 'Фамилия',
+                    firstName: 'Имя',
+                    middleName: 'Отчество',
+                    phone: 'Телефон',
+                    email: 'Email',
+                    city: 'Город',
+                    emailPlaceholder: 'Email',
+                    update: 'Обновить данные',
+                },
+
                 referralBanner: {
                     freeDelivery: 'Бесплатная доставка',
                     inviteFriend: 'за приведенного друга',

@@ -1,0 +1,232 @@
+import { test, expect, type Locator, type Page } from '@playwright/test'
+
+const SESSION_URL = '**/api/v1/users/session'
+const PROFILE_URL = '**/api/v1/users/profile'
+const TOKEN = 'e2e-session-token'
+
+const user = {
+    _id: '6745f0c2a1b3c4d5e6f70812',
+    phone: '89131234567',
+    lastname: 'Иванов',
+    firstname: 'Иван',
+    middlename: 'Иванович',
+    email: 'ivan@example.com',
+    city: 'Москва',
+}
+
+const shownValues: [string, string][] = [
+    ['Фамилия', 'Иванов'],
+    ['Имя', 'Иван'],
+    ['Отчество', 'Иванович'],
+    ['Телефон', '+7 913 123 45 67'],
+    ['Email', 'ivan@example.com'],
+    ['Город', 'Москва'],
+]
+
+const startSession = async (page: Page, sessionUser: object = user) => {
+    const sessionRequests: (string | null)[] = []
+    const profileRequests: string[] = []
+
+    await page.route(SESSION_URL, async route => {
+        sessionRequests.push(await route.request().headerValue('authorization'))
+        await route.fulfill({ json: { success: true, user: sessionUser } })
+    })
+    await page.route(PROFILE_URL, async route => {
+        profileRequests.push(route.request().method())
+        await route.abort()
+    })
+    await page.addInitScript(token => localStorage.setItem('sessionToken', token), TOKEN)
+
+    return { sessionRequests, profileRequests }
+}
+
+const expectProfile = async (page: Page) => {
+    await expect(page).toHaveURL('/profile')
+    await expect(page.getByRole('heading', { level: 1, name: 'Профиль' })).toBeVisible()
+
+    for (const [label, value] of shownValues) {
+        const field = page.getByLabel(label, { exact: true })
+
+        await expect(field).toHaveValue(value)
+        await expect(field).toHaveAttribute('readonly', '')
+    }
+
+    await expect(page.getByRole('button', { name: 'Обновить данные' })).toBeDisabled()
+    await expect(page.getByText(TOKEN)).toHaveCount(0)
+}
+
+const box = async (locator: Locator) => {
+    const rect = await locator.boundingBox()
+
+    if (!rect) {
+        throw new Error('element is not rendered')
+    }
+
+    return rect
+}
+
+test.describe('Profile on desktop', () => {
+    test.use({ viewport: { width: 1440, height: 900 } })
+
+    test('the Header profile button opens the profile with the session data, and Back returns', async ({ page }) => {
+        const { sessionRequests, profileRequests } = await startSession(page)
+        await page.goto('/')
+
+        await page.getByRole('link', { name: 'Профиль' }).click()
+
+        await expectProfile(page)
+        expect(sessionRequests).toEqual([`Bearer ${TOKEN}`])
+
+        await page.getByRole('button', { name: 'Обновить данные' }).click({ force: true })
+        await page.getByLabel('Фамилия', { exact: true }).pressSequentially('Петров')
+        await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('Иванов')
+        expect(profileRequests).toEqual([])
+
+        await page.goBack()
+        await expect(page).toHaveURL('/')
+    })
+
+    test('the Header profile button also works from a checkout step', async ({ page }) => {
+        await startSession(page)
+        await page.goto('/recipient')
+
+        await page.getByRole('link', { name: 'Профиль' }).click()
+
+        await expectProfile(page)
+    })
+
+    test('matches the Figma desktop layout', async ({ page }) => {
+        await startSession(page)
+        await page.goto('/profile')
+        await expectProfile(page)
+
+        const header = await box(page.locator('header'))
+        const title = await box(page.getByRole('heading', { level: 1 }))
+        const lastName = await box(page.getByLabel('Фамилия', { exact: true }))
+        const firstName = await box(page.getByLabel('Имя', { exact: true }))
+        const phone = await box(page.getByLabel('Телефон', { exact: true }))
+        const city = await box(page.getByLabel('Город', { exact: true }))
+        const update = await box(page.getByRole('button', { name: 'Обновить данные' }))
+        const lastNameLabel = await box(page.getByText('Фамилия', { exact: true }))
+
+        expect(title.y - (header.y + header.height)).toBe(48)
+        expect(title.height).toBe(32)
+        await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '24px')
+        expect(lastNameLabel.y - (title.y + title.height)).toBe(24)
+        expect(lastName.width).toBe(342)
+        expect(lastName.height).toBe(40)
+        expect(phone.x - (lastName.x + lastName.width)).toBe(40)
+        expect(phone.y).toBe(lastName.y)
+        const firstNameLabel = await box(page.getByText('Имя', { exact: true }))
+        expect(firstNameLabel.y - (lastName.y + lastName.height)).toBe(16)
+        expect(firstName.y - firstNameLabel.y).toBe(lastName.y - lastNameLabel.y)
+        expect(update.x).toBe(lastName.x)
+        expect(update.y - (city.y + city.height)).toBe(24)
+        expect(update.width).toBe(343)
+        expect(update.height).toBe(52)
+    })
+})
+
+const mobileViewports = [
+    { width: 390, height: 844 },
+    { width: 375, height: 667 },
+    { width: 320, height: 568 },
+]
+
+for (const viewport of mobileViewports) {
+    test.describe(`Profile on mobile ${viewport.width}`, () => {
+        test.use({ viewport })
+
+        test('the Footer tab opens the profile, the tab is active and nothing is hidden or scrolls sideways', async ({
+            page,
+        }) => {
+            const { sessionRequests } = await startSession(page)
+            await page.goto('/')
+
+            await page.getByTestId('footer-tab-profile').click()
+
+            await expectProfile(page)
+            expect(sessionRequests).toEqual([`Bearer ${TOKEN}`])
+            await expect(page.locator('header')).toBeHidden()
+            await expect(page.getByTestId('footer-tab-profile')).toHaveClass(/text-white/)
+
+            const labelsTopToBottom = await page.locator('label').evaluateAll(labels =>
+                labels
+                    .map(label => ({ text: label.textContent, top: label.getBoundingClientRect().top }))
+                    .sort((a, b) => a.top - b.top)
+                    .map(label => label.text)
+            )
+            expect(labelsTopToBottom).toEqual(['Фамилия', 'Имя', 'Отчество', 'Город', 'Телефон', 'Email'])
+
+            const title = await box(page.getByRole('heading', { level: 1 }))
+            const firstLabel = await box(page.getByText('Фамилия', { exact: true }))
+            expect(firstLabel.y - (title.y + title.height)).toBe(32)
+            const lastNameField = await box(page.getByLabel('Фамилия', { exact: true }))
+            const firstNameLabel = await box(page.getByText('Имя', { exact: true }))
+            expect(firstNameLabel.y - (lastNameField.y + lastNameField.height)).toBe(16)
+
+            const overflow = await page.evaluate(
+                () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+            )
+            expect(overflow).toBe(0)
+
+            const update = page.getByRole('button', { name: 'Обновить данные' })
+            await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+            const updateBox = await box(update)
+            const footerBox = await box(page.locator('footer'))
+            expect(updateBox.y + updateBox.height).toBeLessThanOrEqual(footerBox.y)
+            const lastField = await box(page.getByLabel('Email', { exact: true }))
+            expect(updateBox.y - (lastField.y + lastField.height)).toBe(40)
+            expect(updateBox.width).toBe(viewport.width - 32)
+            expect(updateBox.height).toBe(52)
+
+            await page.goBack()
+            await expect(page).toHaveURL('/')
+        })
+    })
+}
+
+test.describe('Profile access', () => {
+    test('without a session the profile opens the sign-in', async ({ page }) => {
+        await page.goto('/profile')
+
+        await expect(page).toHaveURL('/sign-in')
+        await expect(page.getByRole('heading', { name: 'Профиль' })).toHaveCount(0)
+    })
+
+    test('a session the server rejects opens the sign-in and drops the token', async ({ page }) => {
+        await page.route(SESSION_URL, route => route.fulfill({ status: 401, json: { message: 'Unauthorized' } }))
+        await page.addInitScript(token => {
+            if (!sessionStorage.getItem('seeded')) {
+                localStorage.setItem('sessionToken', token)
+                sessionStorage.setItem('seeded', '1')
+            }
+        }, TOKEN)
+
+        await page.goto('/profile')
+
+        await expect(page).toHaveURL('/sign-in')
+        expect(await page.evaluate(() => localStorage.getItem('sessionToken'))).toBeNull()
+    })
+
+    test('a session that cannot be confirmed opens the sign-in and keeps the token', async ({ page }) => {
+        await page.route(SESSION_URL, route => route.fulfill({ status: 500, json: {} }))
+        await page.addInitScript(token => localStorage.setItem('sessionToken', token), TOKEN)
+
+        await page.goto('/profile')
+
+        await expect(page).toHaveURL('/sign-in')
+        expect(await page.evaluate(() => localStorage.getItem('sessionToken'))).toBe(TOKEN)
+    })
+
+    test('a Polish number and missing optional data are shown as in the design', async ({ page }) => {
+        await startSession(page, { _id: user._id, phone: '+48512345678' })
+
+        await page.goto('/profile')
+
+        await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue('+48 512 345 678')
+        await expect(page.getByLabel('Email', { exact: true })).toHaveValue('')
+        await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('placeholder', 'Email')
+        await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('')
+    })
+})
