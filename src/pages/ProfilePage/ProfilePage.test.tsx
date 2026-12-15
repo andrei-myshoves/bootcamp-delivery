@@ -118,6 +118,26 @@ describe('ProfilePage', () => {
         expect(store.authStore.user).toEqual(fullUser)
     })
 
+    it('puts the fields in the DOM in the mobile reading order Фамилия, Имя, Отчество, Город, Телефон, Email', async () => {
+        const user = userEvent.setup()
+        signIn(fullUser)
+        renderPage()
+        const mobileOrder = ['Фамилия', 'Имя', 'Отчество', 'Город', 'Телефон', 'Email']
+
+        expect(screen.getAllByRole<HTMLInputElement>('textbox').map(input => input.labels?.[0]?.textContent)).toEqual(
+            mobileOrder
+        )
+
+        const focused: (string | undefined)[] = []
+
+        for (let step = 0; step < mobileOrder.length; step += 1) {
+            await user.tab()
+            focused.push((document.activeElement as HTMLInputElement | null)?.labels?.[0]?.textContent ?? undefined)
+        }
+
+        expect(focused).toEqual(mobileOrder)
+    })
+
     it('shows «Обновить данные» disabled and sends nothing when it is pressed', async () => {
         const user = userEvent.setup()
         signIn(fullUser)

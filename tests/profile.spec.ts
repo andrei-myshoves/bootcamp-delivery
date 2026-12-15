@@ -55,6 +55,31 @@ const expectProfile = async (page: Page) => {
     await expect(page.getByText(TOKEN)).toHaveCount(0)
 }
 
+const tabOrderFrom = async (page: Page, firstLabel: string, steps: number) => {
+    await page.getByLabel(firstLabel, { exact: true }).focus()
+    const order = [firstLabel]
+
+    for (let step = 1; step < steps; step += 1) {
+        await page.keyboard.press('Tab')
+        order.push(
+            await page.evaluate(
+                () => (document.activeElement as HTMLInputElement | null)?.labels?.[0]?.textContent ?? ''
+            )
+        )
+    }
+
+    return order
+}
+
+const expectLabelTypography = async (page: Page) => {
+    await expect(page.locator('main label')).toHaveCount(6)
+
+    for (const label of await page.locator('main label').all()) {
+        await expect(label).toHaveCSS('font-size', '14px')
+        await expect(label).toHaveCSS('line-height', '22px')
+    }
+}
+
 const box = async (locator: Locator) => {
     const rect = await locator.boundingBox()
 
@@ -124,6 +149,26 @@ test.describe('Profile on desktop', () => {
         expect(update.y - (city.y + city.height)).toBe(24)
         expect(update.width).toBe(343)
         expect(update.height).toBe(52)
+
+        const email = await box(page.getByLabel('Email', { exact: true }))
+        const middleName = await box(page.getByLabel('Отчество', { exact: true }))
+        expect(firstName.x).toBe(lastName.x)
+        expect(middleName.x).toBe(lastName.x)
+        expect(email.x).toBe(phone.x)
+        expect(city.x).toBe(phone.x)
+        expect(email.y).toBe(firstName.y)
+        expect(city.y).toBe(middleName.y)
+        expect(await tabOrderFrom(page, 'Фамилия', 6)).toEqual([
+            'Фамилия',
+            'Имя',
+            'Отчество',
+            'Город',
+            'Телефон',
+            'Email',
+        ])
+        expect(lastNameLabel.height).toBe(22)
+        expect(lastName.y - (lastNameLabel.y + lastNameLabel.height)).toBe(4)
+        await expectLabelTypography(page)
     })
 })
 
@@ -179,6 +224,15 @@ for (const viewport of mobileViewports) {
             expect(updateBox.y - (lastField.y + lastField.height)).toBe(40)
             expect(updateBox.width).toBe(viewport.width - 32)
             expect(updateBox.height).toBe(52)
+
+            await expectLabelTypography(page)
+            await page.reload()
+            await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('Иванов')
+            await page.keyboard.press('Tab')
+            expect(
+                await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.labels?.[0]?.textContent)
+            ).toBe('Фамилия')
+            expect(await tabOrderFrom(page, 'Фамилия', 6)).toEqual(labelsTopToBottom)
 
             await page.goBack()
             await expect(page).toHaveURL('/')
