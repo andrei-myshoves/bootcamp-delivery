@@ -12,7 +12,7 @@ import { getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
 import { useFieldErrors } from '@/components/checkout/useFieldErrors'
 import { getAddressErrors, isAddressValid, toApartmentInput } from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
-import type { AddressData } from '@/store/DeliveryCalculatorStore'
+import type { AddressData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 const STEP = 4
 

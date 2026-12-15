@@ -2,11 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn } from 'storybook/test'
 
 import Envelope from '@/shared/assets/Envelope.svg'
-import BoxXS from '@/shared/assets/Box XS.svg'
-import BoxS from '@/shared/assets/Box S.svg'
-import BoxM from '@/shared/assets/Box M.svg'
-import BoxL from '@/shared/assets/Box L.svg'
-import BoxXL from '@/shared/assets/Box XL.svg'
+import BoxXS from '@/shared/assets/BoxXS.svg'
+import BoxS from '@/shared/assets/BoxS.svg'
+import BoxM from '@/shared/assets/BoxM.svg'
+import BoxL from '@/shared/assets/BoxL.svg'
+import BoxXL from '@/shared/assets/BoxXL.svg'
 
 import { PackageSelectSheet, type PackageSelectItem } from './PackageSelectSheet'
 

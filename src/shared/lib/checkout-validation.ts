@@ -1,4 +1,4 @@
-import type { AddressData, RecipientData } from '@/store/DeliveryCalculatorStore'
+import type { AddressData, RecipientData } from '@/store/DeliveryCalculatorStore/types'
 
 /** Why a field value is not accepted: it is empty though required, or it breaks the field's format. */
 export type FieldError = 'required' | 'invalid'

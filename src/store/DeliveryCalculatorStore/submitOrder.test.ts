@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { DeliveryCalculatorStore } from '@/store/DeliveryCalculatorStore'
+import { DeliveryCalculatorStore } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
 
 const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }

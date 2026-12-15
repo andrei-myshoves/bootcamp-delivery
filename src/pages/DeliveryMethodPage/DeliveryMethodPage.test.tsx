@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { StoreContext } from '@/app/providers/StoreProvider'
 import { formatPrice } from '@/shared/lib/order-format'
-import type { DeliveryOption } from '@/store/DeliveryCalculatorStore'
+import type { DeliveryOption } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { RootStore } from '@/store/RootStore'
 
 import DeliveryMethodPage from './DeliveryMethodPage'

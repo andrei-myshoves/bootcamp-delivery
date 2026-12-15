@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { DeliveryCalculatorStore, type DeliveryOption, type PackageType } from '@/store/DeliveryCalculatorStore'
+import {
+    DeliveryCalculatorStore,
+    type DeliveryOption,
+    type PackageType,
+} from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
 
 const envelope: PackageType = { id: 'envelope', name: 'Конверт', length: '42', width: '36', height: '5', weight: '2' }

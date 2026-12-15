@@ -12,7 +12,7 @@ import { getPersonErrorMessages } from '@/components/checkout/checkoutSteps'
 import { useFieldErrors } from '@/components/checkout/useFieldErrors'
 import { getPersonErrors, isPersonValid, toPhoneInput } from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
-import type { RecipientData } from '@/store/DeliveryCalculatorStore'
+import type { RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 const STEP = 2
 
