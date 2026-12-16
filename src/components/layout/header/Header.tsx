@@ -1,6 +1,5 @@
 import { History, User } from 'lucide-react'
 import { type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button/Button'
@@ -30,10 +29,14 @@ export function Header({ className }: HeaderProps) {
                     <History size={18} />
                 </Button>
 
-                <Button asChild variant="wrapper" size="icon" className="ml-4">
-                    <Link to="/profile" aria-label={t('header.profileAriaLabel')}>
-                        <User size={18} />
-                    </Link>
+                <Button
+                    href="/profile"
+                    variant="wrapper"
+                    size="icon"
+                    className="ml-4"
+                    aria-label={t('header.profileAriaLabel')}
+                >
+                    <User size={18} />
                 </Button>
 
                 <Button className="ml-6">

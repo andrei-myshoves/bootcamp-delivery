@@ -51,7 +51,7 @@ const expectProfile = async (page: Page) => {
         await expect(field).toHaveAttribute('readonly', '')
     }
 
-    await expect(page.getByRole('button', { name: 'Обновить данные' })).toBeDisabled()
+    await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
     await expect(page.getByText(TOKEN)).toHaveCount(0)
 }
 
@@ -102,7 +102,6 @@ test.describe('Profile on desktop', () => {
         await expectProfile(page)
         expect(sessionRequests).toEqual([`Bearer ${TOKEN}`])
 
-        await page.getByRole('button', { name: 'Обновить данные' }).click({ force: true })
         await page.getByLabel('Фамилия', { exact: true }).pressSequentially('Петров')
         await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('Иванов')
         expect(profileRequests).toEqual([])
@@ -131,7 +130,6 @@ test.describe('Profile on desktop', () => {
         const firstName = await box(page.getByLabel('Имя', { exact: true }))
         const phone = await box(page.getByLabel('Телефон', { exact: true }))
         const city = await box(page.getByLabel('Город', { exact: true }))
-        const update = await box(page.getByRole('button', { name: 'Обновить данные' }))
         const lastNameLabel = await box(page.getByText('Фамилия', { exact: true }))
 
         expect(title.y - (header.y + header.height)).toBe(48)
@@ -145,10 +143,6 @@ test.describe('Profile on desktop', () => {
         const firstNameLabel = await box(page.getByText('Имя', { exact: true }))
         expect(firstNameLabel.y - (lastName.y + lastName.height)).toBe(16)
         expect(firstName.y - firstNameLabel.y).toBe(lastName.y - lastNameLabel.y)
-        expect(update.x).toBe(lastName.x)
-        expect(update.y - (city.y + city.height)).toBe(24)
-        expect(update.width).toBe(343)
-        expect(update.height).toBe(52)
 
         const email = await box(page.getByLabel('Email', { exact: true }))
         const middleName = await box(page.getByLabel('Отчество', { exact: true }))
@@ -215,15 +209,11 @@ for (const viewport of mobileViewports) {
             )
             expect(overflow).toBe(0)
 
-            const update = page.getByRole('button', { name: 'Обновить данные' })
             await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-            const updateBox = await box(update)
-            const footerBox = await box(page.locator('footer'))
-            expect(updateBox.y + updateBox.height).toBeLessThanOrEqual(footerBox.y)
             const lastField = await box(page.getByLabel('Email', { exact: true }))
-            expect(updateBox.y - (lastField.y + lastField.height)).toBe(40)
-            expect(updateBox.width).toBe(viewport.width - 32)
-            expect(updateBox.height).toBe(52)
+            const footerBox = await box(page.locator('footer'))
+            expect(lastField.y + lastField.height).toBeLessThanOrEqual(footerBox.y)
+            expect(lastField.width).toBe(viewport.width - 32)
 
             await expectLabelTypography(page)
             await page.reload()

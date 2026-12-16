@@ -11,16 +11,6 @@ import { RootStore } from '@/store/RootStore'
 
 import ProfilePage from './ProfilePage'
 
-const router = vi.hoisted(() => ({ navigate: vi.fn() }))
-
-vi.mock('@tanstack/react-router', () => ({
-    Navigate: ({ to, replace }: { to: string; replace?: boolean }) => {
-        router.navigate({ to, replace })
-
-        return null
-    },
-}))
-
 const fullUser: User = {
     _id: '6745f0c2a1b3c4d5e6f70812',
     phone: '89131234567',
@@ -56,7 +46,6 @@ describe('ProfilePage', () => {
     beforeEach(() => {
         localStorage.clear()
         fetchMock.mockReset()
-        router.navigate.mockReset()
         vi.stubGlobal('fetch', fetchMock)
         store = new RootStore()
     })
@@ -138,18 +127,13 @@ describe('ProfilePage', () => {
         expect(focused).toEqual(mobileOrder)
     })
 
-    it('shows «Обновить данные» disabled and sends nothing when it is pressed', async () => {
-        const user = userEvent.setup()
+    it('has no controls besides the read-only fields and sends nothing', () => {
         signIn(fullUser)
         renderPage()
-        const update = screen.getByRole('button', { name: 'Обновить данные' })
 
-        expect(update).toBeDisabled()
-
-        await user.click(update)
-
+        expect(screen.queryByRole('button')).not.toBeInTheDocument()
+        expect(screen.queryByText('Обновить данные')).not.toBeInTheDocument()
         expect(fetchMock).not.toHaveBeenCalled()
-        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
     it('shows no user id', () => {
@@ -159,10 +143,9 @@ describe('ProfilePage', () => {
         expect(container.innerHTML).not.toContain(fullUser._id)
     })
 
-    it('opens the sign-in instead of an empty profile when there is no user', () => {
+    it('renders nothing without a user, leaving access control to the /profile route', () => {
         const { container } = renderPage()
 
-        expect(router.navigate).toHaveBeenCalledWith({ to: '/sign-in', replace: true })
         expect(container).toBeEmptyDOMElement()
     })
 })

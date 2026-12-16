@@ -1,9 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { useId } from 'react'
-import { Navigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
 import { useStore } from '@/hooks/useStore'
 import type { User } from '@/shared/api/ky/entities/auth.api'
@@ -72,7 +70,7 @@ const ProfilePage = observer(function ProfilePage() {
     const fieldIdPrefix = useId()
 
     if (!user) {
-        return <Navigate to="/sign-in" replace />
+        return null
     }
 
     return (
@@ -101,10 +99,6 @@ const ProfilePage = observer(function ProfilePage() {
                     )
                 })}
             </div>
-
-            <Button size="large" className="mt-10 w-full lg:mt-6 lg:w-85.75" disabled>
-                {t('profile.update')}
-            </Button>
         </section>
     )
 })

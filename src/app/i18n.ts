@@ -90,7 +90,6 @@ i18n.use(initReactI18next).init({
                     email: 'Email',
                     city: 'Город',
                     emailPlaceholder: 'Email',
-                    update: 'Обновить данные',
                 },
 
                 referralBanner: {

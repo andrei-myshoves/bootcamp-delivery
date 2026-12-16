@@ -1,7 +1,9 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Slot } from '@radix-ui/react-slot'
+import { Link } from '@tanstack/react-router'
 
+import type { FileRouteTypes } from '@/routeTree.gen'
 import { cn } from '@/shared/lib/utils'
 
 const buttonVariants = cva(
@@ -31,11 +33,31 @@ const buttonVariants = cva(
         },
     }
 )
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+
+type ButtonHref = FileRouteTypes['to']
+
+interface ButtonAsButtonProps
+    extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
     asChild?: boolean
+    href?: never
 }
 
-function Button({ className, variant, size, asChild = false, ...props }: ButtonProps) {
+interface ButtonAsLinkProps
+    extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>, VariantProps<typeof buttonVariants> {
+    href: ButtonHref
+    asChild?: never
+}
+
+type ButtonProps = ButtonAsButtonProps | ButtonAsLinkProps
+
+function Button(props: ButtonProps) {
+    if (props.href !== undefined) {
+        const { className, variant, size, href, ...linkProps } = props
+
+        return <Link to={href} className={cn(buttonVariants({ variant, size }), className)} {...linkProps} />
+    }
+
+    const { className, variant, size, asChild = false, ...buttonProps } = props
     const Comp = asChild ? Slot : 'button'
 
     return (
@@ -47,7 +69,7 @@ function Button({ className, variant, size, asChild = false, ...props }: ButtonP
                 }),
                 className
             )}
-            {...props}
+            {...buttonProps}
         />
     )
 }
