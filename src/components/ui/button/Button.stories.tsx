@@ -86,11 +86,3 @@ export const Disabled: Story = {
         </div>
     ),
 }
-
-export const AsLink: Story = {
-    args: {
-        href: '/profile',
-        children: 'Профиль',
-    },
-    render: args => <Button {...args} />,
-}

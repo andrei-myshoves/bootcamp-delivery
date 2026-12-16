@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page, type Route } from '@playwright/test'
 
 const SESSION_URL = '**/api/v1/users/session'
 const PROFILE_URL = '**/api/v1/users/profile'
@@ -253,14 +253,59 @@ test.describe('Profile access', () => {
         expect(await page.evaluate(() => localStorage.getItem('sessionToken'))).toBeNull()
     })
 
-    test('a session that cannot be confirmed opens the sign-in and keeps the token', async ({ page }) => {
-        await page.route(SESSION_URL, route => route.fulfill({ status: 500, json: {} }))
+    for (const [name, failSession] of [
+        ['a server error', (route: Route) => route.fulfill({ status: 500, json: {} })],
+        ['a lost connection', (route: Route) => route.abort('internetdisconnected')],
+    ] as const) {
+        test(`${name} while the session is checked shows a retry instead of the sign-in`, async ({ page }) => {
+            let isServerDown = true
+            const sessionRequests: string[] = []
+            await page.route(SESSION_URL, async route => {
+                sessionRequests.push(route.request().url())
+
+                if (isServerDown) {
+                    await failSession(route)
+
+                    return
+                }
+
+                await route.fulfill({ json: { success: true, user } })
+            })
+            await page.addInitScript(token => localStorage.setItem('sessionToken', token), TOKEN)
+
+            await page.goto('/profile')
+
+            await expect(page.getByRole('alert')).toHaveText(
+                'Не удалось загрузить профиль. Проверьте подключение и попробуйте ещё раз'
+            )
+            await expect(page).toHaveURL('/profile')
+            expect(await page.evaluate(() => localStorage.getItem('sessionToken'))).toBe(TOKEN)
+            const requestsBeforeRetry = sessionRequests.length
+
+            isServerDown = false
+            await page.getByRole('button', { name: 'Повторить' }).click()
+
+            await expectProfile(page)
+            expect(sessionRequests).toHaveLength(requestsBeforeRetry + 1)
+        })
+    }
+
+    test('shows the loading state while the session is checked, then the profile', async ({ page }) => {
+        let answer: () => void = () => {}
+        const answered = new Promise<void>(resolve => (answer = resolve))
+        await page.route(SESSION_URL, async route => {
+            await answered
+            await route.fulfill({ json: { success: true, user } })
+        })
         await page.addInitScript(token => localStorage.setItem('sessionToken', token), TOKEN)
 
         await page.goto('/profile')
 
-        await expect(page).toHaveURL('/sign-in')
-        expect(await page.evaluate(() => localStorage.getItem('sessionToken'))).toBe(TOKEN)
+        await expect(page.getByRole('status')).toHaveText('Загружаем профиль…')
+        await expect(page).toHaveURL('/profile')
+        answer()
+        await expectProfile(page)
+        await expect(page.getByRole('status')).toHaveCount(0)
     })
 
     test('a Polish number and missing optional data are shown as in the design', async ({ page }) => {

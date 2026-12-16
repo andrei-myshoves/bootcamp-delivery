@@ -2,6 +2,7 @@ import { History, User } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AppLink } from '@/components/AppLink/AppLink'
 import { Button } from '@/components/ui/button/Button'
 import { Logo } from './Logo'
 import LogOutIcon from '@/shared/assets/LogOutIcon.svg'
@@ -29,15 +30,15 @@ export function Header({ className }: HeaderProps) {
                     <History size={18} />
                 </Button>
 
-                <Button
-                    href="/profile"
+                <AppLink
+                    to="/profile"
                     variant="wrapper"
                     size="icon"
                     className="ml-4"
                     aria-label={t('header.profileAriaLabel')}
                 >
                     <User size={18} />
-                </Button>
+                </AppLink>
 
                 <Button className="ml-6">
                     <span>{t('header.exit')}</span>

@@ -1,13 +1,27 @@
 import { createMemoryHistory, createRouter } from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { routeTree } from '@/routeTree.gen'
 import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
+import { RootStore } from '@/store/RootStore'
+
+const stores = vi.hoisted(() => ({ current: null as RootStore | null }))
+
+vi.mock('@/store/RootStore', async importOriginal => ({
+    ...(await importOriginal<typeof import('@/store/RootStore')>()),
+    get rootStore() {
+        return stores.current
+    },
+}))
 
 const user = { _id: '6745f0c2a1b3c4d5e6f70812', phone: '89131234567', firstname: 'Иван' }
 
+const profileMatch = (router: { state: { matches: { routeId: string; status: string; context: unknown }[] } }) =>
+    router.state.matches.find(match => match.routeId === '/profile')
+
+let store: RootStore
+
 const openProfile = async () => {
-    const { routeTree } = await import('@/routeTree.gen')
-    const { rootStore } = await import('@/store/RootStore')
     const router = createRouter({
         routeTree,
         history: createMemoryHistory({ initialEntries: ['/profile'] }),
@@ -15,7 +29,7 @@ const openProfile = async () => {
     const visited: string[] = []
     router.subscribe('onBeforeNavigate', event => visited.push(event.toLocation.pathname))
 
-    return { router, visited, authStore: rootStore.authStore, load: router.load() }
+    return { router, visited, authStore: store.authStore, load: router.load() }
 }
 
 describe('/profile route guard', () => {
@@ -31,8 +45,9 @@ describe('/profile route guard', () => {
     }
 
     beforeEach(() => {
-        vi.resetModules()
         localStorage.clear()
+        store = new RootStore()
+        stores.current = store
         authorization.length = 0
         fetchMock.mockReset()
         vi.stubGlobal('fetch', fetchMock)
@@ -86,18 +101,70 @@ describe('/profile route guard', () => {
     })
 
     it.each([
-        ['401', () => jsonResponse({ message: 'Unauthorized' }, 401), null],
-        ['success: false', () => jsonResponse({ success: false, reason: 'Не авторизован' }), null],
-        ['a server error', () => jsonResponse({}, 500), 'session-token'],
-    ])('sends a user whose session is rejected or unconfirmed (%s) to /sign-in', async (_case, response, token) => {
-        localStorage.setItem('sessionToken', 'session-token')
-        answerSession(response)
+        ['401', () => jsonResponse({ message: 'Unauthorized' }, 401)],
+        ['403', () => jsonResponse({ message: 'Forbidden' }, 403)],
+        ['success: false', () => jsonResponse({ success: false, reason: 'Не авторизован' })],
+    ])(
+        'sends a user whose session the server rejects (%s) to /sign-in and drops the token',
+        async (_case, response) => {
+            localStorage.setItem('sessionToken', 'session-token')
+            answerSession(response)
 
-        const { router, authStore, load } = await openProfile()
+            const { router, authStore, load } = await openProfile()
+            await load
+
+            expect(router.state.location.pathname).toBe('/sign-in')
+            expect(authStore.isAuthenticated).toBe(false)
+            expect(localStorage.getItem('sessionToken')).toBeNull()
+        }
+    )
+
+    it.each([
+        ['a server error (500)', () => Promise.resolve(jsonResponse({}, 500))],
+        ['a lost connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+        ['a success without a user', () => Promise.resolve(jsonResponse({ success: true }))],
+    ])('shows the route error instead of the sign-in when %s leaves the session unconfirmed', async (_case, fail) => {
+        localStorage.setItem('sessionToken', 'session-token')
+        fetchMock.mockImplementationOnce(fail)
+
+        const { router, visited, authStore, load } = await openProfile()
         await load
 
-        expect(router.state.location.pathname).toBe('/sign-in')
-        expect(authStore.isAuthenticated).toBe(false)
-        expect(localStorage.getItem('sessionToken')).toBe(token)
+        expect(visited).not.toContain('/sign-in')
+        expect(router.state.location.pathname).toBe('/profile')
+        expect(profileMatch(router)?.status).toBe('error')
+        expect(authStore.sessionStatus).toBe('unconfirmed')
+        expect(localStorage.getItem('sessionToken')).toBe('session-token')
+        expect(fetchMock).toHaveBeenCalledOnce()
+    })
+
+    it('checks the session once more on router.invalidate() and opens the profile once the server answers', async () => {
+        localStorage.setItem('sessionToken', 'session-token')
+        answerSession(() => jsonResponse({}, 500))
+
+        const { router, load } = await openProfile()
+        await load
+        expect(profileMatch(router)?.status).toBe('error')
+
+        answerSession(() => jsonResponse({ success: true, user }))
+        await router.invalidate()
+
+        expect(profileMatch(router)?.status).toBe('success')
+        expect(profileMatch(router)?.context).toMatchObject({ user })
+        expect(router.state.location.pathname).toBe('/profile')
+        expect(authorization).toEqual(['Bearer session-token', 'Bearer session-token'])
+    })
+
+    it('does not ask the server again when the confirmed profile is opened again', async () => {
+        localStorage.setItem('sessionToken', 'session-token')
+        answerSession(() => jsonResponse({ success: true, user }))
+
+        const { router, load } = await openProfile()
+        await load
+        await router.navigate({ to: '/' })
+        await router.navigate({ to: '/profile' })
+
+        expect(router.state.location.pathname).toBe('/profile')
+        expect(fetchMock).toHaveBeenCalledOnce()
     })
 })

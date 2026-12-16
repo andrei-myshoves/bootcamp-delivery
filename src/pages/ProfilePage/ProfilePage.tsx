@@ -1,9 +1,9 @@
 import { observer } from 'mobx-react-lite'
 import { useId } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { Input } from '@/components/ui/input/Input'
-import { useStore } from '@/hooks/useStore'
 import type { User } from '@/shared/api/ky/entities/auth.api'
 import { formatPhoneInput } from '@/shared/lib/phone-mask'
 import { cn } from '@/shared/lib/utils'
@@ -63,15 +63,12 @@ const getProfileFields = (user: User): ProfileField[] => [
     },
 ]
 
-const ProfilePage = observer(function ProfilePage() {
-    const { authStore } = useStore()
-    const { t } = useTranslation()
-    const { user } = authStore
-    const fieldIdPrefix = useId()
+const profileRoute = getRouteApi('/profile')
 
-    if (!user) {
-        return null
-    }
+const ProfilePage = observer(function ProfilePage() {
+    const { user } = profileRoute.useRouteContext()
+    const { t } = useTranslation()
+    const fieldIdPrefix = useId()
 
     return (
         <section className="flex w-full flex-col lg:mt-10">

@@ -1,13 +1,18 @@
 import '@/app/i18n'
 
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { runInAction } from 'mobx'
+import {
+    createMemoryHistory,
+    createRootRoute,
+    createRoute,
+    createRouter,
+    Outlet,
+    RouterProvider,
+} from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { StoreContext } from '@/app/providers/StoreProvider'
 import type { User } from '@/shared/api/ky/entities/auth.api'
-import { RootStore } from '@/store/RootStore'
 
 import ProfilePage from './ProfilePage'
 
@@ -25,21 +30,26 @@ const LABELS = ['Фамилия', 'Имя', 'Отчество', 'Телефон'
 
 describe('ProfilePage', () => {
     const fetchMock = vi.fn<typeof fetch>()
-    let store: RootStore
-
-    const signIn = (user: User) => {
-        runInAction(() => {
-            store.authStore.user = user
-            store.authStore.sessionStatus = 'authenticated'
+    const renderPage = async (user: User) => {
+        const rootRoute = createRootRoute({ component: Outlet })
+        const router = createRouter({
+            routeTree: rootRoute.addChildren([
+                createRoute({
+                    getParentRoute: () => rootRoute,
+                    path: '/profile',
+                    beforeLoad: () => ({ user }),
+                    component: ProfilePage,
+                }),
+            ]),
+            history: createMemoryHistory({ initialEntries: ['/profile'] }),
         })
-    }
 
-    const renderPage = () =>
-        render(
-            <StoreContext value={store}>
-                <ProfilePage />
-            </StoreContext>
-        )
+        await act(() => router.load())
+        const view = render(<RouterProvider router={router} />)
+        await screen.findByRole('heading', { level: 1, name: 'Профиль' })
+
+        return view
+    }
 
     const field = (label: string) => screen.getByLabelText(label)
 
@@ -47,16 +57,14 @@ describe('ProfilePage', () => {
         localStorage.clear()
         fetchMock.mockReset()
         vi.stubGlobal('fetch', fetchMock)
-        store = new RootStore()
     })
 
     afterEach(() => {
         vi.unstubAllGlobals()
     })
 
-    it('shows the data of the signed-in user under the title', () => {
-        signIn(fullUser)
-        renderPage()
+    it('shows the data of the signed-in user under the title', async () => {
+        await renderPage(fullUser)
 
         expect(screen.getByRole('heading', { level: 1, name: 'Профиль' })).toBeInTheDocument()
         expect(field('Фамилия')).toHaveValue('Иванов')
@@ -67,9 +75,8 @@ describe('ProfilePage', () => {
         expect(field('Город')).toHaveValue('Москва')
     })
 
-    it('leaves missing optional data empty and shows the Email placeholder', () => {
-        signIn({ _id: fullUser._id, phone: fullUser.phone })
-        renderPage()
+    it('leaves missing optional data empty and shows the Email placeholder', async () => {
+        await renderPage({ _id: fullUser._id, phone: fullUser.phone })
 
         for (const label of ['Фамилия', 'Имя', 'Отчество', 'Город', 'Email']) {
             expect(field(label)).toHaveValue('')
@@ -81,18 +88,15 @@ describe('ProfilePage', () => {
     it.each([
         ['a Russian number', '89131234567', '+7 913 123 45 67'],
         ['a Polish number', '+48512345678', '+48 512 345 678'],
-    ])('formats %s like the sign-in mask without changing the stored value', (_case, phone, shown) => {
-        signIn({ ...fullUser, phone })
-        renderPage()
+    ])('formats %s like the sign-in mask', async (_case, phone, shown) => {
+        await renderPage({ ...fullUser, phone })
 
         expect(field('Телефон')).toHaveValue(shown)
-        expect(store.authStore.user?.phone).toBe(phone)
     })
 
     it('makes all six fields read-only, so typing and pasting change nothing', async () => {
         const user = userEvent.setup()
-        signIn(fullUser)
-        renderPage()
+        await renderPage(fullUser)
 
         for (const label of LABELS) {
             expect(field(label)).toHaveAttribute('readonly')
@@ -104,13 +108,11 @@ describe('ProfilePage', () => {
 
         expect(field('Фамилия')).toHaveValue('Иванов')
         expect(field('Город')).toHaveValue('Москва')
-        expect(store.authStore.user).toEqual(fullUser)
     })
 
     it('puts the fields in the DOM in the mobile reading order Фамилия, Имя, Отчество, Город, Телефон, Email', async () => {
         const user = userEvent.setup()
-        signIn(fullUser)
-        renderPage()
+        await renderPage(fullUser)
         const mobileOrder = ['Фамилия', 'Имя', 'Отчество', 'Город', 'Телефон', 'Email']
 
         expect(screen.getAllByRole<HTMLInputElement>('textbox').map(input => input.labels?.[0]?.textContent)).toEqual(
@@ -127,25 +129,17 @@ describe('ProfilePage', () => {
         expect(focused).toEqual(mobileOrder)
     })
 
-    it('has no controls besides the read-only fields and sends nothing', () => {
-        signIn(fullUser)
-        renderPage()
+    it('has no controls besides the read-only fields and sends nothing', async () => {
+        await renderPage(fullUser)
 
         expect(screen.queryByRole('button')).not.toBeInTheDocument()
         expect(screen.queryByText('Обновить данные')).not.toBeInTheDocument()
         expect(fetchMock).not.toHaveBeenCalled()
     })
 
-    it('shows no user id', () => {
-        signIn(fullUser)
-        const { container } = renderPage()
+    it('shows no user id', async () => {
+        const { container } = await renderPage(fullUser)
 
         expect(container.innerHTML).not.toContain(fullUser._id)
-    })
-
-    it('renders nothing without a user, leaving access control to the /profile route', () => {
-        const { container } = renderPage()
-
-        expect(container).toBeEmptyDOMElement()
     })
 })

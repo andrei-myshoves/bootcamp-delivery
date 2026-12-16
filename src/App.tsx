@@ -1,11 +1,17 @@
-import { Router, RouterProvider } from '@tanstack/react-router'
+import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { ErrorBoundary } from '@/app/providers/error-boundary/ErrorBoundary'
 import { StoreProvider } from '@/app/providers/StoreProvider'
 import { routeTree } from '@/routeTree.gen'
 
-const router = new Router({
+const router = createRouter({
     routeTree,
 })
+
+declare module '@tanstack/react-router' {
+    interface Register {
+        router: typeof router
+    }
+}
 
 function App() {
     return (

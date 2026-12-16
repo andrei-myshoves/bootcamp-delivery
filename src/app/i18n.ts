@@ -90,6 +90,9 @@ i18n.use(initReactI18next).init({
                     email: 'Email',
                     city: 'Город',
                     emailPlaceholder: 'Email',
+                    loading: 'Загружаем профиль…',
+                    loadError: 'Не удалось загрузить профиль. Проверьте подключение и попробуйте ещё раз',
+                    retry: 'Повторить',
                 },
 
                 referralBanner: {

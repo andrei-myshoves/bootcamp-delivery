@@ -1,27 +1,34 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
-import { runInAction } from 'mobx'
+import {
+    createMemoryHistory,
+    createRootRoute,
+    createRoute,
+    createRouter,
+    Outlet,
+    RouterProvider,
+} from '@tanstack/react-router'
 
-import { StoreContext } from '@/app/providers/StoreProvider'
 import type { User } from '@/shared/api/ky/entities/auth.api'
-import { RootStore } from '@/store/RootStore'
 
 import ProfilePage from './ProfilePage'
 
-const withUser =
+const withProfileRoute =
     (user: User): Decorator =>
     Story => {
-        const store = new RootStore()
-
-        runInAction(() => {
-            store.authStore.user = user
-            store.authStore.sessionStatus = 'authenticated'
+        const rootRoute = createRootRoute({ component: Outlet })
+        const router = createRouter({
+            routeTree: rootRoute.addChildren([
+                createRoute({
+                    getParentRoute: () => rootRoute,
+                    path: '/profile',
+                    beforeLoad: () => ({ user }),
+                    component: Story,
+                }),
+            ]),
+            history: createMemoryHistory({ initialEntries: ['/profile'] }),
         })
 
-        return (
-            <StoreContext value={store}>
-                <Story />
-            </StoreContext>
-        )
+        return <RouterProvider router={router} />
     }
 
 const meta: Meta<typeof ProfilePage> = {
@@ -35,7 +42,7 @@ type Story = StoryObj<typeof ProfilePage>
 
 export const Filled: Story = {
     decorators: [
-        withUser({
+        withProfileRoute({
             _id: '6745f0c2a1b3c4d5e6f70812',
             phone: '89131234567',
             lastname: 'Иванов',
@@ -48,5 +55,5 @@ export const Filled: Story = {
 }
 
 export const EmptyOptionalFields: Story = {
-    decorators: [withUser({ _id: '6745f0c2a1b3c4d5e6f70812', phone: '+48512345678' })],
+    decorators: [withProfileRoute({ _id: '6745f0c2a1b3c4d5e6f70812', phone: '+48512345678' })],
 }
