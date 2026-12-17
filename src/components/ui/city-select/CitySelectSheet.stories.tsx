@@ -40,7 +40,7 @@ const meta = {
         sheetTitle: 'Город отправления',
         placeholder: 'Выберите город',
         cities,
-        popularCities: cities.slice(1, 3),
+        popularCities: cities.slice(1, 3).map(city => ({ name: city.name, city })),
         value: cities[0],
         onChange: fn(),
     },
@@ -55,5 +55,15 @@ export const Default: Story = {
         const canvas = within(canvasElement)
 
         await userEvent.click(canvas.getByTestId('city-select-trigger'))
+    },
+}
+
+export const PopularCitiesLoading: Story = {
+    args: {
+        popularCities: [
+            { name: 'Санкт-Петербург', city: null },
+            { name: 'Новосибирск', city: null },
+            { name: 'Томск', city: null },
+        ],
     },
 }
