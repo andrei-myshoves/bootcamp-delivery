@@ -1,3 +1,4 @@
+import type { ProfileFields } from '@/shared/api/ky/entities/auth.api'
 import type { AddressData, RecipientData } from '@/store/DeliveryCalculatorStore/types'
 
 /** Why a field value is not accepted: it is empty though required, or it breaks the field's format. */
@@ -37,6 +38,8 @@ const EXPONENT_PATTERN = /^\d+[eE][+-]?\d+$/
 
 const APARTMENT_PATTERN = /^\d+$/
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 // NFC joins a letter typed or pasted as a base letter plus a combining mark («и» + U+0306 → «й», «е» + U+0308 → «ё»);
 // only the check sees the normalised form, the value itself is kept as entered.
 const isName = (value: string) => {
@@ -47,6 +50,7 @@ const isName = (value: string) => {
 const isPhone = (value: string) => PHONE_PATTERN.test(value.replace(PHONE_FORMATTING_PATTERN, ''))
 const isHouse = (value: string) => HOUSE_PATTERN.test(value) && !EXPONENT_PATTERN.test(value)
 const isApartment = (value: string) => APARTMENT_PATTERN.test(value)
+const isEmail = (value: string) => EMAIL_PATTERN.test(value)
 const isBlank = (value: string) => value.trim().length === 0
 
 /** A required value: blank is `required`, a value breaking the format is `invalid`. */
@@ -62,7 +66,7 @@ const checkRequired = (value: string, isValid: (trimmed: string) => boolean): Fi
 const checkOptional = (value: string, isValid: (trimmed: string) => boolean): 'invalid' | null =>
     isBlank(value) || isValid(value.trim()) ? null : 'invalid'
 
-const hasNoErrors = (errors: PersonErrors | AddressErrors): boolean =>
+const hasNoErrors = (errors: PersonErrors | AddressErrors | ProfileErrors): boolean =>
     Object.values(errors).every(error => error === null)
 
 /** Errors of the «Получатель» / «Отправитель» forms; the middle name is optional. */
@@ -79,6 +83,17 @@ export const getAddressErrors = (address: AddressData): AddressErrors => ({
     house: checkRequired(address.house, isHouse),
     apartment: checkRequired(address.apartment, isApartment),
 })
+
+export type ProfileErrors = Record<'lastname' | 'firstname' | 'middlename' | 'email', 'invalid' | null>
+
+export const getProfileErrors = (profile: ProfileFields): ProfileErrors => ({
+    lastname: checkOptional(profile.lastname, isName),
+    firstname: checkOptional(profile.firstname, isName),
+    middlename: checkOptional(profile.middlename, isName),
+    email: checkOptional(profile.email, isEmail),
+})
+
+export const isProfileValid = (profile: ProfileFields): boolean => hasNoErrors(getProfileErrors(profile))
 
 export const isPersonValid = (person: RecipientData): boolean => hasNoErrors(getPersonErrors(person))
 
