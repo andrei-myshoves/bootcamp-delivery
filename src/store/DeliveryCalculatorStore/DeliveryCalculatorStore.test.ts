@@ -78,6 +78,7 @@ describe('DeliveryCalculatorStore', () => {
     beforeEach(() => {
         store = new DeliveryCalculatorStore()
         store.cities = cities
+        store.isLoadingCities = false
         store.packageTypes = packages
     })
 
@@ -110,6 +111,33 @@ describe('DeliveryCalculatorStore', () => {
 
     it('returns popular destination cities', () => {
         expect(store.toPopularCities.map(city => city.name)).toEqual(['Москва', 'Новосибирск'])
+    })
+
+    it('keeps a place for every popular city while the cities are loading', () => {
+        store.cities = []
+        store.isLoadingCities = true
+
+        expect(store.fromPopularCities).toEqual([
+            { name: 'Санкт-Петербург', city: null },
+            { name: 'Новосибирск', city: null },
+            { name: 'Томск', city: null },
+        ])
+    })
+
+    it('shows only the known popular cities, without placeholders, while a loaded list is fetched again', () => {
+        store.isLoadingCities = true
+
+        expect(store.toPopularCities).toEqual([
+            { name: 'Москва', city: cities[0] },
+            { name: 'Новосибирск', city: cities[2] },
+        ])
+    })
+
+    it('drops the popular cities the loaded list does not have', () => {
+        expect(store.fromPopularCities).toEqual([
+            { name: 'Санкт-Петербург', city: cities[1] },
+            { name: 'Новосибирск', city: cities[2] },
+        ])
     })
 
     it('excludes bag and pallet from visible packages', () => {

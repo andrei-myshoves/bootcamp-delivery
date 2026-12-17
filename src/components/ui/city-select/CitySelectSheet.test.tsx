@@ -25,7 +25,7 @@ const cities: DeliveryPoint[] = [
     },
 ]
 
-const popularCities = [cities[1], cities[2]]
+const popularCities = [cities[1], cities[2]].map(city => ({ name: city.name, city }))
 
 describe('CitySelectSheet', () => {
     it('opens city sheet', async () => {
@@ -111,6 +111,38 @@ describe('CitySelectSheet', () => {
 
         await user.click(screen.getByRole('button', { name: 'Санкт-Петербург' }))
 
+        expect(onChange).toHaveBeenCalledWith(cities[1])
+    })
+
+    it('keeps an invisible, unfocusable place for a popular city that is still loading', async () => {
+        const user = userEvent.setup()
+        const onChange = vi.fn()
+
+        render(
+            <CitySelectSheet
+                sheetTitle="Город отправления"
+                placeholder="Выберите город"
+                cities={[]}
+                popularCities={[
+                    { name: 'Санкт-Петербург', city: cities[1] },
+                    { name: 'Томск', city: null },
+                ]}
+                value={cities[0]}
+                onChange={onChange}
+            />
+        )
+
+        const placeholder = screen.getByText('Томск')
+
+        expect(placeholder.tagName).toBe('SPAN')
+        expect(placeholder).toHaveAttribute('aria-hidden', 'true')
+        expect(placeholder).toHaveClass('invisible')
+        expect(screen.queryByRole('button', { name: 'Томск' })).not.toBeInTheDocument()
+
+        await user.click(placeholder)
+        await user.click(screen.getByRole('button', { name: 'Санкт-Петербург' }))
+
+        expect(onChange).toHaveBeenCalledOnce()
         expect(onChange).toHaveBeenCalledWith(cities[1])
     })
 })
