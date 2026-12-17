@@ -1,11 +1,12 @@
 import { History, User } from 'lucide-react'
 import { type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
+import { AppLink } from '@/components/AppLink/AppLink'
 import { Button } from '@/components/ui/button/Button'
 import { Logo } from './Logo'
 import LogOutIcon from '@/shared/assets/LogOutIcon.svg'
 
-import i18n from '@/app/i18n'
 import { cn } from '@/shared/lib/utils'
 interface HeaderProps {
     className?: string
@@ -13,6 +14,8 @@ interface HeaderProps {
 }
 
 export function Header({ className }: HeaderProps) {
+    const { t } = useTranslation()
+
     return (
         <header
             className={cn(
@@ -23,16 +26,22 @@ export function Header({ className }: HeaderProps) {
             <Logo />
 
             <div className="flex items-center">
-                <Button variant="wrapper" size="icon" aria-label="History">
+                <Button variant="wrapper" size="icon" aria-label={t('header.historyAriaLabel')}>
                     <History size={18} />
                 </Button>
 
-                <Button variant="wrapper" size="icon" className="ml-4" aria-label="Profile">
+                <AppLink
+                    to="/profile"
+                    variant="wrapper"
+                    size="icon"
+                    className="ml-4"
+                    aria-label={t('header.profileAriaLabel')}
+                >
                     <User size={18} />
-                </Button>
+                </AppLink>
 
-                <Button variant="primary" aria-label="Logout" className="ml-6">
-                    <span>{i18n.t('header.exit')}</span>
+                <Button className="ml-6">
+                    <span>{t('header.exit')}</span>
 
                     <img src={LogOutIcon} alt="" aria-hidden className="size-4" />
                 </Button>

@@ -1,0 +1,259 @@
+import '@/app/i18n'
+
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { StoreContext } from '@/app/providers/StoreProvider'
+import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
+import { RootStore } from '@/store/RootStore'
+
+import HomePage from './HomePage'
+
+const router = vi.hoisted(() => ({ navigate: vi.fn() }))
+
+vi.mock('@tanstack/react-router', () => ({
+    useNavigate: () => router.navigate,
+}))
+
+const points = {
+    success: true,
+    points: [
+        { id: '1', name: 'Москва', latitude: 55.7558, longitude: 37.6173 },
+        { id: '2', name: 'Санкт-Петербург', latitude: 59.9343, longitude: 30.3351 },
+    ],
+}
+
+const packageTypes = {
+    success: true,
+    reason: '',
+    packages: [
+        { id: 'envelope', name: 'Конверт', length: '42', width: '36', height: '5', weight: '2' },
+        { id: 'box-m', name: 'Короб M', length: '33', width: '25', height: '15', weight: '5' },
+    ],
+}
+
+const calculated = {
+    success: true,
+    options: [{ id: 'express', price: 126778, days: 4, name: 'Экспресс-доставка', type: 'express' }],
+}
+
+/** Answers the reference data requests; the calculation answers with `calculation`, one call each. */
+const stubApi = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>, calculation: Response[]) => {
+    fetchMock.mockImplementation(async input => {
+        const { pathname } = new URL(new Request(input).url)
+
+        if (pathname.endsWith('/delivery/points')) return jsonResponse(points)
+        if (pathname.endsWith('/delivery/package/types')) return jsonResponse(packageTypes)
+
+        const response = calculation.shift()
+
+        if (!response) throw new Error(`Unexpected request to ${pathname}`)
+
+        return response
+    })
+}
+
+const calculationRequests = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>) =>
+    fetchMock.mock.calls.filter(([input]) => new Request(input).url.endsWith('/delivery/calc'))
+
+// The page renders the calculator twice (Desktop and Mobile); jsdom applies no media queries, so the
+// tests work with the first copy, the same markup and handlers serve both layouts.
+const calculatorOf = () => {
+    const card = screen.getAllByRole('heading', { name: 'Рассчитать доставку' })[0].parentElement
+
+    if (!card) throw new Error('The calculator card is not rendered')
+
+    return within(card)
+}
+
+const selectPackage = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+    await user.click(calculatorOf().getByRole('button', { name: /Выберите размер|Конверт|Короб/ }))
+    await user.click(await screen.findByRole('button', { name }))
+}
+
+const renderPage = (store = new RootStore()) => {
+    const { unmount } = render(
+        <StoreContext value={store}>
+            <HomePage />
+        </StoreContext>
+    )
+
+    return { store, unmount }
+}
+
+describe('HomePage', () => {
+    const fetchMock = vi.fn<typeof fetch>()
+
+    beforeEach(() => {
+        localStorage.clear()
+        fetchMock.mockReset()
+        router.navigate.mockReset()
+        vi.stubGlobal('fetch', fetchMock)
+        vi.stubGlobal('Request', BrowserLikeRequest)
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('keeps «Рассчитать» disabled in both layouts until a package size is selected', async () => {
+        const user = userEvent.setup()
+        stubApi(fetchMock, [])
+        renderPage()
+
+        for (const button of screen.getAllByRole('button', { name: 'Рассчитать' })) {
+            expect(button).toBeDisabled()
+        }
+
+        await selectPackage(user, /Конверт/)
+
+        for (const button of screen.getAllByRole('button', { name: 'Рассчитать' })) {
+            expect(button).toBeEnabled()
+        }
+    })
+
+    it('does not move on without a package even when tariffs of an earlier calculation are stored', async () => {
+        const user = userEvent.setup()
+        localStorage.setItem('deliveryOptions', JSON.stringify(calculated.options))
+        stubApi(fetchMock, [])
+        renderPage()
+
+        const button = calculatorOf().getByRole('button', { name: 'Рассчитать' })
+
+        expect(button).toBeDisabled()
+        await user.click(button)
+
+        expect(router.navigate).not.toHaveBeenCalled()
+        expect(calculationRequests(fetchMock)).toHaveLength(0)
+    })
+
+    it('moves to the delivery type step after a successful calculation', async () => {
+        const user = userEvent.setup()
+        stubApi(fetchMock, [jsonResponse(calculated)])
+        renderPage()
+
+        await selectPackage(user, /Конверт/)
+        await user.click(calculatorOf().getByRole('button', { name: 'Рассчитать' }))
+
+        await waitFor(() => expect(router.navigate).toHaveBeenCalledWith({ to: '/deliverymethod' }))
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('disables «Рассчитать» while the calculation is in flight', async () => {
+        const user = userEvent.setup()
+        let respond: (response: Response) => void = () => {}
+        stubApi(fetchMock, [])
+        renderPage()
+        await selectPackage(user, /Конверт/)
+        fetchMock.mockImplementationOnce(() => new Promise(resolve => (respond = resolve)))
+
+        const button = calculatorOf().getByRole('button', { name: 'Рассчитать' })
+        await user.click(button)
+
+        expect(button).toBeDisabled()
+        expect(button).toHaveAttribute('aria-busy', 'true')
+
+        respond(jsonResponse(calculated))
+
+        await waitFor(() => expect(router.navigate).toHaveBeenCalledTimes(1))
+    })
+
+    it('shows the backend reason and stays on the page when the calculation is rejected', async () => {
+        const user = userEvent.setup()
+        stubApi(fetchMock, [jsonResponse({ success: false, reason: 'Город недоступен' })])
+        renderPage()
+
+        await selectPackage(user, /Конверт/)
+        await user.click(calculatorOf().getByRole('button', { name: 'Рассчитать' }))
+
+        expect(await calculatorOf().findByRole('alert')).toHaveTextContent(
+            'Не удалось рассчитать доставку: Город недоступен'
+        )
+        expect(router.navigate).not.toHaveBeenCalled()
+        expect(calculatorOf().getByRole('button', { name: 'Рассчитать' })).toBeEnabled()
+    })
+
+    it('shows a server and a network error and replaces it after a successful retry', async () => {
+        const user = userEvent.setup()
+        stubApi(fetchMock, [jsonResponse({}, 500), jsonResponse(calculated)])
+        renderPage()
+
+        await selectPackage(user, /Конверт/)
+        await user.click(calculatorOf().getByRole('button', { name: 'Рассчитать' }))
+
+        expect(await calculatorOf().findByRole('alert')).toHaveTextContent(
+            'Не удалось рассчитать доставку. Попробуйте ещё раз'
+        )
+        expect(router.navigate).not.toHaveBeenCalled()
+
+        await user.click(calculatorOf().getByRole('button', { name: 'Рассчитать' }))
+
+        await waitFor(() => expect(router.navigate).toHaveBeenCalledWith({ to: '/deliverymethod' }))
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('shows a connection error', async () => {
+        const user = userEvent.setup()
+        stubApi(fetchMock, [])
+        renderPage()
+        await selectPackage(user, /Конверт/)
+        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+        await user.click(calculatorOf().getByRole('button', { name: 'Рассчитать' }))
+
+        expect(await calculatorOf().findByRole('alert')).toHaveTextContent(
+            'Нет связи с сервером. Проверьте подключение и попробуйте ещё раз'
+        )
+    })
+
+    it('hides the error once the package size changes', async () => {
+        const user = userEvent.setup()
+        stubApi(fetchMock, [jsonResponse({}, 500)])
+        renderPage()
+
+        await selectPackage(user, /Конверт/)
+        await user.click(calculatorOf().getByRole('button', { name: 'Рассчитать' }))
+        await calculatorOf().findByRole('alert')
+
+        await selectPackage(user, /Короб M/)
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('does not show an error that a calculation still in flight set after the user left', async () => {
+        const user = userEvent.setup()
+        let respond: (response: Response) => void = () => {}
+        stubApi(fetchMock, [])
+        const { store, unmount } = renderPage()
+        await selectPackage(user, /Конверт/)
+        fetchMock.mockImplementationOnce(() => new Promise(resolve => (respond = resolve)))
+
+        await user.click(calculatorOf().getByRole('button', { name: 'Рассчитать' }))
+        unmount()
+        respond(jsonResponse({}, 500))
+        await waitFor(() => expect(store.deliveryCalculatorStore.isCalculating).toBe(false))
+
+        renderPage(store)
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('keeps the selected size and an enabled button when the user comes back to the page', async () => {
+        const user = userEvent.setup()
+        stubApi(fetchMock, [jsonResponse({}, 500)])
+        const { store, unmount } = renderPage()
+
+        await selectPackage(user, /Конверт/)
+        await user.click(calculatorOf().getByRole('button', { name: 'Рассчитать' }))
+        await calculatorOf().findByRole('alert')
+
+        // Leaving and opening the page again: the selection stays in the store, the error of the visit does not.
+        unmount()
+        renderPage(store)
+
+        expect(calculatorOf().getByRole('button', { name: /Конверт/ })).toBeInTheDocument()
+        expect(calculatorOf().getByRole('button', { name: 'Рассчитать' })).toBeEnabled()
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+})

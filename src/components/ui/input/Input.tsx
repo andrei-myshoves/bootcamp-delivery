@@ -3,8 +3,9 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/shared/lib/utils'
 
+// Mobile text is 20px as in Figma: under 16px iOS Safari zooms the page in when the field gets focus.
 const inputVariants = cva(
-    'w-full rounded-full border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
+    'w-full rounded-full border border-border bg-background px-4 text-xl/6 text-foreground lg:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
     {
         variants: {
             inputSize: {

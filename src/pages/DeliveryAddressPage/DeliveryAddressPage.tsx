@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
-import { type ChangeEvent, useId, useState } from 'react'
+import { type ChangeEvent, useId } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
@@ -12,11 +12,13 @@ import { Button } from '@/components/ui/button/Button'
 import { Checkbox } from '@/components/ui/checkbox/Checkbox'
 import { InfoTooltip } from '@/components/ui/info-tooltip/InfoTooltip'
 import { Input } from '@/components/ui/input/Input'
+import { getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
+import { useFieldErrors } from '@/components/checkout/useFieldErrors'
 import { useStore } from '@/hooks/useStore'
-import type { AddressData } from '@/store/DeliveryCalculatorStore'
+import { getAddressErrors, isAddressValid, toApartmentInput } from '@/shared/lib/checkout-validation'
+import type { AddressData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 type AddressField = keyof AddressData
-type AddressErrors = Partial<Record<AddressField, string>>
 
 const STEP = 5
 
@@ -29,10 +31,11 @@ const DeliveryAddressPage = () => {
     const fieldIdPrefix = useId()
     const leaveAtDoorId = useId()
 
-    const [errors, setErrors] = useState<AddressErrors>({})
+    const { errors, validateAll, revalidateField } = useFieldErrors(getAddressErrors)
 
     const { deliveryAddress, leaveAtDoor } = deliveryCalculatorStore
     const baseSummaryRows = useOrderSummaryRows()
+    const errorMessages = getAddressErrorMessages(errors, t)
 
     const addressFields: { name: AddressField; label: string }[] = [
         { name: 'street', label: t('pickupAddress.street') },
@@ -52,10 +55,17 @@ const DeliveryAddressPage = () => {
     }
 
     const handleFieldChange = (field: AddressField) => (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setDeliveryAddress({
+        const updated = {
             ...deliveryAddress,
-            [field]: event.target.value,
-        })
+            [field]: field === 'apartment' ? toApartmentInput(event.target.value) : event.target.value,
+        }
+
+        deliveryCalculatorStore.setDeliveryAddress(updated)
+
+        // Once the form was checked, only the changed field's error is updated; the courier note never has one.
+        if (field !== 'courierNote') {
+            revalidateField(field, updated)
+        }
     }
 
     const handleLeaveAtDoorChange = (checked: boolean | 'indeterminate') => {
@@ -63,23 +73,9 @@ const DeliveryAddressPage = () => {
     }
 
     const handleContinue = () => {
-        const newErrors: AddressErrors = {}
+        validateAll(deliveryAddress)
 
-        if (!deliveryAddress.street.trim()) {
-            newErrors.street = t('deliveryAddress.fillStreet')
-        }
-
-        if (!deliveryAddress.house.trim()) {
-            newErrors.house = t('deliveryAddress.fillHouse')
-        }
-
-        if (!deliveryAddress.apartment.trim()) {
-            newErrors.apartment = t('deliveryAddress.fillApartment')
-        }
-
-        setErrors(newErrors)
-
-        if (Object.keys(newErrors).length > 0) {
+        if (!isAddressValid(deliveryAddress)) {
             return
         }
 
@@ -87,8 +83,7 @@ const DeliveryAddressPage = () => {
     }
 
     return (
-        // pb-14 keeps the last controls above the fixed mobile footer, which is taller than the layout's bottom padding.
-        <div className="w-full pb-14 lg:pb-0">
+        <div className="w-full">
             <div className="mb-6 flex items-center gap-4 lg:hidden">
                 <Button
                     variant="wrapper"
@@ -114,7 +109,7 @@ const DeliveryAddressPage = () => {
                     <div className="flex flex-col gap-4 lg:max-w-85.5 lg:gap-6">
                         {addressFields.map(({ name, label }) => {
                             const fieldId = `${fieldIdPrefix}-${name}`
-                            const error = errors[name]
+                            const error = errorMessages[name]
 
                             return (
                                 <div key={name} className="flex flex-col gap-1">
@@ -123,6 +118,7 @@ const DeliveryAddressPage = () => {
                                         label={label}
                                         value={deliveryAddress[name]}
                                         onChange={handleFieldChange(name)}
+                                        inputMode={name === 'apartment' ? 'numeric' : undefined}
                                         aria-invalid={error ? true : undefined}
                                         aria-describedby={error ? getErrorId(fieldId) : undefined}
                                     />

@@ -99,4 +99,37 @@ describe('createOrderDto', () => {
             missingFields: ['fromCity', 'toCity', 'recipient', 'sender', 'pickupAddress', 'deliveryAddress'],
         })
     })
+
+    it('leaves out an empty middle name, which is optional', () => {
+        const result = createOrderDto({ ...completeDraft, sender: { ...completeDraft.sender, middleName: '  ' } })
+
+        expect(result.ok && result.dto.sender).toEqual({
+            firstname: 'Иван',
+            lastname: 'Иванов',
+            phone: '+7 999 123 45 67',
+        })
+    })
+
+    it('keeps a house and an apartment exactly as entered', () => {
+        const result = createOrderDto({
+            ...completeDraft,
+            senderAddress: { ...completeDraft.senderAddress, house: '10 корпус 1', apartment: '007' },
+            receiverAddress: { ...completeDraft.receiverAddress, house: '5/2' },
+        })
+
+        expect(result.ok && result.dto.senderAddress).toMatchObject({ house: '10 корпус 1', apartment: '007' })
+        expect(result.ok && result.dto.receiverAddress.house).toBe('5/2')
+    })
+
+    it('builds no request from values that break the checkout rules', () => {
+        expect(
+            createOrderDto({
+                ...completeDraft,
+                receiver: { ...completeDraft.receiver, phone: '+7 999' },
+                sender: { ...completeDraft.sender, lastName: 'Иванов1' },
+                senderAddress: { ...completeDraft.senderAddress, house: '1e5' },
+                receiverAddress: { ...completeDraft.receiverAddress, apartment: '-1' },
+            })
+        ).toEqual({ ok: false, missingFields: ['recipient', 'sender', 'pickupAddress', 'deliveryAddress'] })
+    })
 })

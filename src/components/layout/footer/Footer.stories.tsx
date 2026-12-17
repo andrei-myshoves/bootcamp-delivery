@@ -1,4 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
+
 import { Footer } from './Footer'
 
 const meta = {
@@ -24,3 +26,18 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+
+/** Opens the story on a checkout step, where the footer is the «Итого» panel instead of the tab bar. */
+const onCheckoutStep: Decorator = Story => {
+    const router = createRouter({
+        routeTree: createRootRoute({ component: Story }),
+        history: createMemoryHistory({ initialEntries: ['/recipient'] }),
+    })
+
+    return <RouterProvider router={router} />
+}
+
+/** Figma «Drawer» of the mobile checkout steps: total price and the step question. */
+export const CheckoutPanel: Story = {
+    decorators: [onCheckoutStep],
+}

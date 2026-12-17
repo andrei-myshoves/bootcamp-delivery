@@ -1,98 +1,76 @@
 import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
-import { type ChangeEvent, useState } from 'react'
+import { type ChangeEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
+import { StepProgress } from '@/components/checkout/StepProgress'
 import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
+import { getPersonErrorMessages } from '@/components/checkout/checkoutSteps'
+import { useFieldErrors } from '@/components/checkout/useFieldErrors'
+import { getPersonErrors, isPersonValid, toPhoneInput } from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
+import type { RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
+
+const STEP = 3
 
 const SenderPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
     const { t } = useTranslation()
-    const [errors, setErrors] = useState<Record<string, string>>({})
+    const { errors, validateAll, revalidateField } = useFieldErrors(getPersonErrors)
 
     const { sender, recipient, selectedDeliveryOption } = deliveryCalculatorStore
+
+    const errorMessages = getPersonErrorMessages(errors, t)
 
     const handleBack = () => {
         void navigate({ to: '/recipient' })
     }
 
     const handleContinue = () => {
-        const newErrors: Record<string, string> = {}
+        validateAll(sender)
 
-        if (!sender.lastName.trim()) {
-            newErrors.lastName = t('recipient.fillLastName')
-        }
-
-        if (!sender.firstName.trim()) {
-            newErrors.firstName = t('recipient.fillFirstName')
-        }
-
-        if (!sender.middleName.trim()) {
-            newErrors.middleName = t('recipient.fillMiddleName')
-        }
-
-        if (!sender.phone.trim()) {
-            newErrors.phone = t('recipient.fillPhone')
-        }
-
-        setErrors(newErrors)
-
-        if (Object.keys(newErrors).length > 0) {
+        if (!isPersonValid(sender)) {
             return
         }
 
         void navigate({ to: '/pickup-address' })
     }
 
+    /** Saves the changed field and, once the form was checked, updates that field's error only. */
+    const changeSender = (field: keyof RecipientData, value: string) => {
+        const updated = { ...sender, [field]: value }
+
+        deliveryCalculatorStore.setSender(updated)
+        revalidateField(field, updated)
+    }
+
     const handleLastNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setSender({
-            ...sender,
-            lastName: event.target.value,
-        })
+        changeSender('lastName', event.target.value)
     }
 
     const handleFirstNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setSender({
-            ...sender,
-            firstName: event.target.value,
-        })
+        changeSender('firstName', event.target.value)
     }
 
     const handleMiddleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setSender({
-            ...sender,
-            middleName: event.target.value,
-        })
+        changeSender('middleName', event.target.value)
     }
 
     const handlePhoneChange = (event: ChangeEvent<HTMLInputElement>) => {
-        deliveryCalculatorStore.setSender({
-            ...sender,
-            phone: event.target.value.replace(/[^\d+() -]/g, ''),
-        })
+        changeSender('phone', toPhoneInput(event.target.value))
     }
 
     return (
         <div className="w-full">
-            {/* Desktop */}
             <div className="hidden lg:block">
-                <div className="text-muted-foreground mt-12 mb-6 flex items-center text-sm">
-                    <span>⌂</span>
-                    <span className="mx-2">›</span>
-                    <span>{t('recipient.breadcrumbDeliveryType')}</span>
-                    <span className="mx-2">›</span>
-                    <span>{t('recipient.breadcrumbRecipient')}</span>
-                    <span className="mx-2">›</span>
-                    <span className="text-primary">{t('sender.breadcrumbSender')}</span>
-                </div>
+                <CheckoutBreadcrumbs step={STEP} className="mt-10 mb-6" />
 
                 <h1 className="mb-6 text-2xl font-bold">{t('sender.title')}</h1>
             </div>
 
-            {/* Mobile */}
             <div className="lg:hidden">
                 <div className="mb-6 flex items-center gap-4">
                     <Button
@@ -112,11 +90,7 @@ const SenderPage = () => {
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_482px]">
                 <div>
                     <div className="mb-6">
-                        <p className="mb-1 text-sm">{t('sender.step')}</p>
-
-                        <div className="bg-muted h-1 overflow-hidden rounded-full">
-                            <div className="bg-progress-bar h-full w-[43%] rounded-full" />
-                        </div>
+                        <StepProgress label={t('sender.step')} step={STEP} />
                     </div>
 
                     <div className="max-w-118.75">
@@ -128,7 +102,9 @@ const SenderPage = () => {
                                 onChange={handleLastNameChange}
                             />
 
-                            {errors.lastName && <p className="text-destructive text-sm">{errors.lastName}</p>}
+                            {errorMessages.lastName && (
+                                <p className="text-destructive text-sm">{errorMessages.lastName}</p>
+                            )}
 
                             <Input
                                 label={t('recipient.firstName')}
@@ -137,7 +113,9 @@ const SenderPage = () => {
                                 onChange={handleFirstNameChange}
                             />
 
-                            {errors.firstName && <p className="text-destructive text-sm">{errors.firstName}</p>}
+                            {errorMessages.firstName && (
+                                <p className="text-destructive text-sm">{errorMessages.firstName}</p>
+                            )}
 
                             <Input
                                 label={t('recipient.middleName')}
@@ -146,7 +124,9 @@ const SenderPage = () => {
                                 onChange={handleMiddleNameChange}
                             />
 
-                            {errors.middleName && <p className="text-destructive text-sm">{errors.middleName}</p>}
+                            {errorMessages.middleName && (
+                                <p className="text-destructive text-sm">{errorMessages.middleName}</p>
+                            )}
 
                             <Input
                                 label={t('recipient.phone')}
@@ -158,7 +138,7 @@ const SenderPage = () => {
                                 onChange={handlePhoneChange}
                             />
 
-                            {errors.phone && <p className="text-destructive text-sm">{errors.phone}</p>}
+                            {errorMessages.phone && <p className="text-destructive text-sm">{errorMessages.phone}</p>}
                         </div>
                     </div>
                     <div className="mt-6 flex w-full gap-3">
@@ -172,7 +152,7 @@ const SenderPage = () => {
                     </div>
                 </div>
 
-                <div className="bg-muted hidden self-start rounded-3xl px-10 py-6 lg:-mt-25 lg:block">
+                <div className="bg-muted hidden self-start rounded-3xl px-10 py-6 lg:-mt-29 lg:block">
                     <h2 className="text-2xl font-bold">{t('recipient.order')}</h2>
 
                     <div className="mt-4">

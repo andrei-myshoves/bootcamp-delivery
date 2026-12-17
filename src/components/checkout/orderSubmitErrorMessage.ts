@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import type { OrderDraftField } from '@/store/DeliveryCalculatorStore/createOrderDto'
-import type { OrderSubmitError } from '@/store/DeliveryCalculatorStore/orderSubmitError'
+import type { OrderSubmitError } from '@/store/DeliveryCalculatorStore/requestError'
 
 const MISSING_FIELD_KEYS: Record<OrderDraftField, string> = {
     package: 'orderSubmit.fields.package',

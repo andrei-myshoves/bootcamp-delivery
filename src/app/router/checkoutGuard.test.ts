@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { DeliveryOption } from '@/store/DeliveryCalculatorStore'
+import type { DeliveryOption } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 import { CHECKOUT_PATHS, type CheckoutState, getCheckoutRedirect } from './checkoutGuard'
 
@@ -57,6 +57,14 @@ describe('getCheckoutRedirect', () => {
         expect(getCheckoutRedirect({ ...completeState, selectedDeliveryOption: null }, '/recipient')).toBe(
             '/deliverymethod'
         )
+    })
+
+    it('does not accept a chosen tariff that is missing from the current tariffs', () => {
+        const otherOption: DeliveryOption = { ...option, id: 'default', type: 'default' }
+        const state = { ...completeState, deliveryOptions: [otherOption], selectedDeliveryOption: option }
+
+        expect(getCheckoutRedirect(state, '/recipient')).toBe('/deliverymethod')
+        expect(getCheckoutRedirect({ ...state, selectedDeliveryOption: otherOption }, '/recipient')).toBeNull()
     })
 
     it('requires the apartment for both addresses', () => {
