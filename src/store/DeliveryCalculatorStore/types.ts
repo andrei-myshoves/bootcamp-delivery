@@ -5,6 +5,11 @@ export interface DeliveryPoint {
     longitude: number
 }
 
+export interface PopularCity {
+    name: string
+    city: DeliveryPoint | null
+}
+
 export interface DeliveryPointsResponse {
     success: boolean
     points: DeliveryPoint[]

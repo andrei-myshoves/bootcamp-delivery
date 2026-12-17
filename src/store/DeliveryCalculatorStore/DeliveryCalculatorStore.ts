@@ -25,11 +25,13 @@ import {
     type PackageTypesResponse,
     type Payer,
     type PlacedOrder,
+    type PopularCity,
     type RecipientData,
 } from './types'
 
 export type {
     DeliveryPoint,
+    PopularCity,
     DeliveryPointsResponse,
     PackageType,
     PackageTypesResponse,
@@ -104,6 +106,8 @@ export class DeliveryCalculatorStore {
     toCity = DEFAULT_TO_CITY
 
     cities: DeliveryPoint[] = []
+    isLoadingCities = true
+    private citiesRequest = 0
     packageTypes: PackageType[] = []
     packageType: PackageType | null = null
     selectedDeliveryOption: DeliveryOption | null = null
@@ -189,10 +193,18 @@ export class DeliveryCalculatorStore {
         }
     }
 
-    private preparePopularCities(names: string[]): DeliveryPoint[] {
+    private preparePopularCities(names: string[]): PopularCity[] {
         const nameSet = new Set(names)
+        const loaded = this.cities.filter(city => nameSet.has(city.name)).map(city => ({ name: city.name, city }))
 
-        return this.cities.filter(city => nameSet.has(city.name))
+        if (!this.isLoadingCities || this.cities.length > 0) {
+            return loaded
+        }
+
+        const loadedNames = new Set(loaded.map(({ name }) => name))
+        const pending = names.filter(name => !loadedNames.has(name)).map(name => ({ name, city: null }))
+
+        return [...loaded, ...pending]
     }
 
     get fromPopularCities() {
@@ -496,11 +508,23 @@ export class DeliveryCalculatorStore {
     }
 
     fetchCities = async () => {
-        const response = await apiClientV1.get('delivery/points').json<DeliveryPointsResponse>()
+        const request = ++this.citiesRequest
 
-        runInAction(() => {
-            this.cities = response.points
-        })
+        this.isLoadingCities = true
+
+        try {
+            const response = await apiClientV1.get('delivery/points').json<DeliveryPointsResponse>()
+
+            runInAction(() => {
+                this.cities = response.points
+            })
+        } finally {
+            runInAction(() => {
+                if (request === this.citiesRequest) {
+                    this.isLoadingCities = false
+                }
+            })
+        }
     }
 
     fetchPackageTypes = async () => {
