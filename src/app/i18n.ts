@@ -81,6 +81,20 @@ i18n.use(initReactI18next).init({
                     },
                 },
 
+                profile: {
+                    title: 'Профиль',
+                    lastName: 'Фамилия',
+                    firstName: 'Имя',
+                    middleName: 'Отчество',
+                    phone: 'Телефон',
+                    email: 'Email',
+                    city: 'Город',
+                    emailPlaceholder: 'Email',
+                    loading: 'Загружаем профиль…',
+                    loadError: 'Не удалось загрузить профиль. Проверьте подключение и попробуйте ещё раз',
+                    retry: 'Повторить',
+                },
+
                 referralBanner: {
                     freeDelivery: 'Бесплатная доставка',
                     inviteFriend: 'за приведенного друга',

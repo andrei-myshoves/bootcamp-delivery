@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Footer } from './Footer'
 
 const mockLocation = vi.hoisted(() => ({ pathname: '/' }))
+const mockNavigate = vi.hoisted(() => vi.fn())
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -23,12 +25,13 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('@tanstack/react-router', () => ({
     useLocation: () => mockLocation,
-    useNavigate: () => vi.fn(),
+    useNavigate: () => mockNavigate,
 }))
 
 describe('Footer', () => {
     beforeEach(() => {
         mockLocation.pathname = '/'
+        mockNavigate.mockReset()
     })
 
     it.each([
@@ -82,5 +85,24 @@ describe('Footer', () => {
         expect(screen.getByText('Расчёт')).toBeInTheDocument()
         expect(screen.getByText('История')).toBeInTheDocument()
         expect(screen.getByText('Профиль')).toBeInTheDocument()
+    })
+
+    it('opens the profile from the «Профиль» tab', async () => {
+        const user = userEvent.setup()
+        render(<Footer />)
+
+        await user.click(screen.getByTestId('footer-tab-profile'))
+
+        expect(mockNavigate).toHaveBeenCalledWith({ to: '/profile' })
+    })
+
+    it('marks the «Профиль» tab as active on /profile', () => {
+        mockLocation.pathname = '/profile'
+
+        render(<Footer />)
+
+        expect(screen.getByTestId('footer-tab-profile')).toHaveClass('text-white')
+        expect(screen.getByTestId('footer-tab-calculate')).not.toHaveClass('text-white')
+        expect(screen.getByTestId('ui-buttons-group-indicator')).toHaveStyle({ transform: 'translateX(200%)' })
     })
 })
