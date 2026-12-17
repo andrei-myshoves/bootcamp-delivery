@@ -1,7 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import ProfilePage from '@/pages/ProfilePage/ProfilePage'
-import { ProfilePageError, ProfilePagePending } from '@/pages/ProfilePage/ProfilePageStates'
+import { ProfilePage, ProfilePageError, ProfilePagePending } from '@/pages/ProfilePage/ProfilePage'
 import { rootStore } from '@/store/RootStore'
 
 export const Route = createFileRoute('/profile')({

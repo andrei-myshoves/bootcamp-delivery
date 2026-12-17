@@ -1,8 +1,8 @@
-import { observer } from 'mobx-react-lite'
 import { useId } from 'react'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button/Button'
 import { Input } from '@/components/ui/input/Input'
 import type { User } from '@/shared/api/ky/entities/auth.api'
 import { formatPhoneInput } from '@/shared/lib/phone-mask'
@@ -65,7 +65,7 @@ const getProfileFields = (user: User): ProfileField[] => [
 
 const profileRoute = getRouteApi('/profile')
 
-const ProfilePage = observer(function ProfilePage() {
+export function ProfilePage() {
     const { user } = profileRoute.useRouteContext()
     const { t } = useTranslation()
     const fieldIdPrefix = useId()
@@ -98,6 +98,41 @@ const ProfilePage = observer(function ProfilePage() {
             </div>
         </section>
     )
-})
+}
 
-export default ProfilePage
+export function ProfilePagePending() {
+    const { t } = useTranslation()
+
+    return (
+        <section className="flex w-full flex-col lg:mt-10">
+            <h1 className="mb-8 text-2xl leading-8 font-bold lg:mb-6">{t('profile.title')}</h1>
+
+            <p role="status" className="text-muted-foreground text-sm">
+                {t('profile.loading')}
+            </p>
+        </section>
+    )
+}
+
+export function ProfilePageError() {
+    const { t } = useTranslation()
+    const router = useRouter()
+
+    const handleRetry = () => {
+        void router.invalidate()
+    }
+
+    return (
+        <section className="flex w-full flex-col lg:mt-10">
+            <h1 className="mb-8 text-2xl leading-8 font-bold lg:mb-6">{t('profile.title')}</h1>
+
+            <p role="alert" className="text-destructive text-sm">
+                {t('profile.loadError')}
+            </p>
+
+            <Button type="button" size="large" className="mt-6 w-full lg:w-85.75" onClick={handleRetry}>
+                {t('profile.retry')}
+            </Button>
+        </section>
+    )
+}

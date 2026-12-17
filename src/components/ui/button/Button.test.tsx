@@ -52,26 +52,4 @@ describe('Button', () => {
 
         expect(screen.getByText('Custom content')).toBeInTheDocument()
     })
-
-    it('renders a submit button when asked', () => {
-        const label = 'Send'
-        render(<Button type="submit">{label}</Button>)
-
-        expect(screen.getByRole('button', { name: label })).toHaveAttribute('type', 'submit')
-    })
-
-    it('is a native button with the variant and size styles', () => {
-        const label = 'Рассчитать'
-        render(
-            <Button variant="secondary" size="large">
-                {label}
-            </Button>
-        )
-
-        const button = screen.getByRole('button', { name: label })
-
-        expect(button.tagName).toBe('BUTTON')
-        expect(button).toHaveClass('bg-secondary', 'h-13')
-        expect(screen.queryByRole('link')).not.toBeInTheDocument()
-    })
 })

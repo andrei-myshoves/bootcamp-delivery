@@ -10,7 +10,7 @@ import {
 
 import type { User } from '@/shared/api/ky/entities/auth.api'
 
-import ProfilePage from './ProfilePage'
+import { ProfilePage, ProfilePageError, ProfilePagePending } from './ProfilePage'
 
 const withProfileRoute =
     (user: User): Decorator =>
@@ -56,4 +56,12 @@ export const Filled: Story = {
 
 export const EmptyOptionalFields: Story = {
     decorators: [withProfileRoute({ _id: '6745f0c2a1b3c4d5e6f70812', phone: '+48512345678' })],
+}
+
+export const Loading: Story = {
+    render: () => <ProfilePagePending />,
+}
+
+export const LoadError: Story = {
+    render: () => <ProfilePageError />,
 }
