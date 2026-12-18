@@ -1,5 +1,5 @@
-import { type ChangeEvent, type FormEvent, useId } from 'react'
-import { observer } from 'mobx-react-lite'
+import { type ChangeEvent, type FormEvent, useId, useState } from 'react'
+import { Observer } from 'mobx-react-lite'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
@@ -66,14 +66,20 @@ const isValidatedField = (field: ProfileFieldName): field is keyof ProfileErrors
 
 const profileRoute = getRouteApi('/profile')
 
-const ProfileForm = observer(function ProfileForm({ phone }: { phone: string }) {
+export function ProfilePage() {
+    const { user } = profileRoute.useRouteContext()
+    const { formVersion } = profileRoute.useLoaderData()
     const { authStore } = useStore()
     const router = useRouter()
     const { t } = useTranslation()
     const fieldIdPrefix = useId()
-    const { errors, validateAll, revalidateField } = useFieldErrors(getProfileErrors)
+    const { errors, validateAll, revalidateField, resetErrors } = useFieldErrors(getProfileErrors)
+    const [shownFormVersion, setShownFormVersion] = useState(formVersion)
 
-    const { profileForm, isUpdatingProfile, profileUpdateError, isProfileUpdated } = authStore
+    if (shownFormVersion !== formVersion) {
+        setShownFormVersion(formVersion)
+        resetErrors()
+    }
 
     const handleChange = (field: keyof ProfileFields) => (event: ChangeEvent<HTMLInputElement>) => {
         const { value } = event.target
@@ -81,15 +87,15 @@ const ProfileForm = observer(function ProfileForm({ phone }: { phone: string }) 
         authStore.setProfileField(field, value)
 
         if (isValidatedField(field)) {
-            revalidateField(field, { ...profileForm, [field]: value })
+            revalidateField(field, { ...authStore.profileForm, [field]: value })
         }
     }
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
-        validateAll(profileForm)
+        validateAll(authStore.profileForm)
 
-        if (!isProfileValid(profileForm)) {
+        if (!isProfileValid(authStore.profileForm)) {
             return
         }
 
@@ -101,87 +107,88 @@ const ProfileForm = observer(function ProfileForm({ phone }: { phone: string }) 
     }
 
     return (
-        <form noValidate onSubmit={handleSubmit} className="flex flex-col">
-            <div className="grid gap-4 lg:grid-cols-[342px_342px] lg:gap-x-10">
-                {PROFILE_FIELDS.map(field => {
-                    const fieldId = `${fieldIdPrefix}-${field.name}`
-                    const errorId = `${fieldId}-error`
-                    const { name } = field
-                    const error = isValidatedField(name) ? errors[name] : null
-
-                    return (
-                        <div key={name} className={cn('flex flex-col gap-1', field.desktopPlacement)}>
-                            <label htmlFor={fieldId} className="text-foreground text-sm leading-5.5 font-medium">
-                                {t(field.labelKey)}
-                            </label>
-
-                            {name === 'phone' ? (
-                                <Input
-                                    id={fieldId}
-                                    name={name}
-                                    type={field.type}
-                                    value={formatPhoneInput(phone)}
-                                    readOnly
-                                />
-                            ) : (
-                                <Input
-                                    id={fieldId}
-                                    name={name}
-                                    type={field.type}
-                                    value={profileForm[name]}
-                                    placeholder={field.placeholderKey && t(field.placeholderKey)}
-                                    onChange={handleChange(name)}
-                                    readOnly={isUpdatingProfile}
-                                    aria-invalid={error ? true : undefined}
-                                    aria-describedby={error ? errorId : undefined}
-                                />
-                            )}
-
-                            {error && isValidatedField(name) && (
-                                <p id={errorId} className="text-destructive text-sm">
-                                    {t(FIELD_ERROR_KEYS[name])}
-                                </p>
-                            )}
-                        </div>
-                    )
-                })}
-            </div>
-
-            <Button
-                type="submit"
-                size="large"
-                className="mt-10 w-full lg:mt-6 lg:w-85.75"
-                disabled={isUpdatingProfile}
-                aria-busy={isUpdatingProfile}
-            >
-                {isUpdatingProfile ? t('profile.updating') : t('profile.update')}
-            </Button>
-
-            {profileUpdateError && (
-                <p role="alert" className="text-destructive mt-4 text-sm">
-                    {t(UPDATE_ERROR_KEYS[profileUpdateError.kind])}
-                </p>
-            )}
-
-            {isProfileUpdated && (
-                <p role="status" className="mt-4 text-sm">
-                    {t('profile.updated')}
-                </p>
-            )}
-        </form>
-    )
-})
-
-export function ProfilePage() {
-    const { user } = profileRoute.useRouteContext()
-    const { formVersion } = profileRoute.useLoaderData()
-    const { t } = useTranslation()
-
-    return (
         <section className="flex w-full flex-col lg:mt-10">
             <h1 className="mb-8 text-2xl leading-8 font-bold lg:mb-6">{t('profile.title')}</h1>
 
-            <ProfileForm key={formVersion} phone={user.phone} />
+            <Observer>
+                {() => {
+                    const { profileForm, isUpdatingProfile, profileUpdateError, isProfileUpdated } = authStore
+
+                    return (
+                        <form noValidate onSubmit={handleSubmit} className="flex flex-col">
+                            <div className="grid gap-4 lg:grid-cols-[342px_342px] lg:gap-x-10">
+                                {PROFILE_FIELDS.map(field => {
+                                    const fieldId = `${fieldIdPrefix}-${field.name}`
+                                    const errorId = `${fieldId}-error`
+                                    const { name } = field
+                                    const error = isValidatedField(name) ? errors[name] : null
+
+                                    return (
+                                        <div key={name} className={cn('flex flex-col gap-1', field.desktopPlacement)}>
+                                            <label
+                                                htmlFor={fieldId}
+                                                className="text-foreground text-sm leading-5.5 font-medium"
+                                            >
+                                                {t(field.labelKey)}
+                                            </label>
+
+                                            {name === 'phone' ? (
+                                                <Input
+                                                    id={fieldId}
+                                                    name={name}
+                                                    type={field.type}
+                                                    value={formatPhoneInput(user.phone)}
+                                                    readOnly
+                                                />
+                                            ) : (
+                                                <Input
+                                                    id={fieldId}
+                                                    name={name}
+                                                    type={field.type}
+                                                    value={profileForm[name]}
+                                                    placeholder={field.placeholderKey && t(field.placeholderKey)}
+                                                    onChange={handleChange(name)}
+                                                    readOnly={isUpdatingProfile}
+                                                    aria-invalid={error ? true : undefined}
+                                                    aria-describedby={error ? errorId : undefined}
+                                                />
+                                            )}
+
+                                            {error && isValidatedField(name) && (
+                                                <p id={errorId} className="text-destructive text-sm">
+                                                    {t(FIELD_ERROR_KEYS[name])}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )
+                                })}
+                            </div>
+
+                            <Button
+                                type="submit"
+                                size="large"
+                                className="mt-10 w-full lg:mt-6 lg:w-85.75"
+                                disabled={isUpdatingProfile}
+                                aria-busy={isUpdatingProfile}
+                            >
+                                {isUpdatingProfile ? t('profile.updating') : t('profile.update')}
+                            </Button>
+
+                            {profileUpdateError && (
+                                <p role="alert" className="text-destructive mt-4 text-sm">
+                                    {t(UPDATE_ERROR_KEYS[profileUpdateError.kind])}
+                                </p>
+                            )}
+
+                            {isProfileUpdated && (
+                                <p role="status" className="mt-4 text-sm">
+                                    {t('profile.updated')}
+                                </p>
+                            )}
+                        </form>
+                    )
+                }}
+            </Observer>
         </section>
     )
 }
