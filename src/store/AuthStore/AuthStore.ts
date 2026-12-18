@@ -1,7 +1,14 @@
 import { isHTTPError } from 'ky'
 import { makeAutoObservable, runInAction } from 'mobx'
 
-import { createOtp, getSession, signIn, type User } from '@/shared/api/ky/entities/auth.api'
+import {
+    createOtp,
+    getSession,
+    type ProfileFields,
+    signIn,
+    updateProfile,
+    type User,
+} from '@/shared/api/ky/entities/auth.api'
 import { clearSessionToken, readSessionToken, saveSessionToken } from '@/shared/api/ky/session-token'
 import { formatPhoneInput, toApiPhone } from '@/shared/lib/phone-mask'
 import { type RequestError, toRequestError } from '@/store/DeliveryCalculatorStore/requestError'
@@ -40,6 +47,22 @@ export const toUser = (value: unknown): User | null => {
 
 export const toOtpCodeInput = (value: string): string => value.replace(/\D/g, '')
 
+export const toProfileFields = (user: User): ProfileFields => ({
+    firstname: user.firstname ?? '',
+    middlename: user.middlename ?? '',
+    lastname: user.lastname ?? '',
+    email: user.email ?? '',
+    city: user.city ?? '',
+})
+
+const trimProfileFields = (fields: ProfileFields): ProfileFields => ({
+    firstname: fields.firstname.trim(),
+    middlename: fields.middlename.trim(),
+    lastname: fields.lastname.trim(),
+    email: fields.email.trim(),
+    city: fields.city.trim(),
+})
+
 export class AuthStore {
     phone = ''
     isRequestingOtp = false
@@ -52,6 +75,12 @@ export class AuthStore {
 
     user: User | null = null
     sessionStatus: SessionStatus = 'unknown'
+
+    profileForm: ProfileFields = { firstname: '', middlename: '', lastname: '', email: '', city: '' }
+    isUpdatingProfile = false
+    profileUpdateError: RequestError | null = null
+    isProfileUpdated = false
+    profileFormVersion = 0
     private sessionCheck: Promise<void> | null = null
 
     constructor() {
@@ -197,6 +226,80 @@ export class AuthStore {
         } finally {
             runInAction(() => {
                 this.isConfirmingOtp = false
+            })
+        }
+    }
+
+    resetProfileForm = (user: User): number => {
+        this.profileForm = toProfileFields(user)
+        this.profileUpdateError = null
+        this.isProfileUpdated = false
+        this.profileFormVersion += 1
+
+        return this.profileFormVersion
+    }
+
+    setProfileField = (field: keyof ProfileFields, value: string) => {
+        this.profileForm = { ...this.profileForm, [field]: value }
+        this.profileUpdateError = null
+        this.isProfileUpdated = false
+    }
+
+    updateProfile = async (): Promise<boolean> => {
+        const { user } = this
+
+        if (!user || this.isUpdatingProfile) {
+            return false
+        }
+
+        const profile = trimProfileFields(this.profileForm)
+        const token = readSessionToken()
+        const isSameSession = () => readSessionToken() === token && this.user?._id === user._id
+
+        this.isUpdatingProfile = true
+        this.profileUpdateError = null
+        this.isProfileUpdated = false
+
+        try {
+            const response = await updateProfile({ phone: user.phone, profile })
+            const updatedUser = toUser(response.user)
+
+            return runInAction(() => {
+                if (!isSameSession()) {
+                    return false
+                }
+
+                if (response.success && updatedUser) {
+                    this.user = updatedUser
+                    this.profileForm = toProfileFields(updatedUser)
+                    this.isProfileUpdated = true
+
+                    return true
+                }
+
+                this.profileUpdateError = response.success
+                    ? { kind: 'server' }
+                    : { kind: 'rejected', reason: response.reason ?? null }
+
+                return false
+            })
+        } catch (error) {
+            runInAction(() => {
+                if (!isSameSession()) {
+                    return
+                }
+
+                if (isHTTPError(error) && SESSION_REJECTED_STATUSES.has(error.response.status)) {
+                    this.endSession()
+                } else {
+                    this.profileUpdateError = toRequestError(error)
+                }
+            })
+
+            return false
+        } finally {
+            runInAction(() => {
+                this.isUpdatingProfile = false
             })
         }
     }

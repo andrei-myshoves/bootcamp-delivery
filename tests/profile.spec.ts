@@ -48,10 +48,15 @@ const expectProfile = async (page: Page) => {
         const field = page.getByLabel(label, { exact: true })
 
         await expect(field).toHaveValue(value)
-        await expect(field).toHaveAttribute('readonly', '')
+
+        if (label === 'Телефон') {
+            await expect(field).toHaveAttribute('readonly', '')
+        } else {
+            await expect(field).not.toHaveAttribute('readonly')
+        }
     }
 
-    await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Обновить данные' })).toBeEnabled()
     await expect(page.getByText(TOKEN)).toHaveCount(0)
 }
 
@@ -102,8 +107,8 @@ test.describe('Profile on desktop', () => {
         await expectProfile(page)
         expect(sessionRequests).toEqual([`Bearer ${TOKEN}`])
 
-        await page.getByLabel('Фамилия', { exact: true }).pressSequentially('Петров')
-        await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('Иванов')
+        await page.getByLabel('Фамилия', { exact: true }).fill('Петров')
+        await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('Петров')
         expect(profileRequests).toEqual([])
 
         await page.goBack()
@@ -152,6 +157,11 @@ test.describe('Profile on desktop', () => {
         expect(city.x).toBe(phone.x)
         expect(email.y).toBe(firstName.y)
         expect(city.y).toBe(middleName.y)
+        const update = await box(page.getByRole('button', { name: 'Обновить данные' }))
+        expect(update.x).toBe(lastName.x)
+        expect(update.y - (city.y + city.height)).toBe(24)
+        expect(update.width).toBe(343)
+        expect(update.height).toBe(52)
         expect(await tabOrderFrom(page, 'Фамилия', 6)).toEqual([
             'Фамилия',
             'Имя',
@@ -211,8 +221,12 @@ for (const viewport of mobileViewports) {
 
             await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
             const lastField = await box(page.getByLabel('Email', { exact: true }))
+            const updateBox = await box(page.getByRole('button', { name: 'Обновить данные' }))
             const footerBox = await box(page.locator('footer'))
-            expect(lastField.y + lastField.height).toBeLessThanOrEqual(footerBox.y)
+            expect(updateBox.y + updateBox.height).toBeLessThanOrEqual(footerBox.y)
+            expect(updateBox.y - (lastField.y + lastField.height)).toBe(40)
+            expect(updateBox.width).toBe(viewport.width - 32)
+            expect(updateBox.height).toBe(52)
             expect(lastField.width).toBe(viewport.width - 32)
 
             await expectLabelTypography(page)
@@ -318,4 +332,196 @@ test.describe('Profile access', () => {
         await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('placeholder', 'Email')
         await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('')
     })
+})
+
+const savedUser = { ...user, lastname: 'Петров', email: 'petrov@example.com', city: 'Томск' }
+
+const editProfile = async (page: Page) => {
+    await page.getByLabel('Фамилия', { exact: true }).fill('  Петров ')
+    await page.getByLabel('Email', { exact: true }).fill('petrov@example.com')
+    await page.getByLabel('Город', { exact: true }).fill('Томск')
+}
+
+const mockProfileApi = async (page: Page, updateProfile: (route: Route) => Promise<void>) => {
+    let sessionUser: object = user
+    const updates: { authorization: string | null; body: unknown }[] = []
+
+    await page.route(SESSION_URL, route => route.fulfill({ json: { success: true, user: sessionUser } }))
+    await page.route(PROFILE_URL, async route => {
+        updates.push({
+            authorization: await route.request().headerValue('authorization'),
+            body: route.request().postDataJSON(),
+        })
+        await updateProfile(route)
+    })
+    await page.addInitScript(token => {
+        if (!sessionStorage.getItem('seeded')) {
+            localStorage.setItem('sessionToken', token)
+            sessionStorage.setItem('seeded', '1')
+        }
+    }, TOKEN)
+
+    return {
+        updates,
+        saveOnServer: (next: object) => {
+            sessionUser = next
+        },
+    }
+}
+
+for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 375, height: 667 },
+]) {
+    test.describe(`Profile editing at ${viewport.width}`, () => {
+        test.use({ viewport })
+
+        test('saves the trimmed changes once with the Bearer token and keeps them after a reload', async ({ page }) => {
+            let release: () => void = () => {}
+            const released = new Promise<void>(resolve => (release = resolve))
+            const api = await mockProfileApi(page, async route => {
+                await released
+                api.saveOnServer(savedUser)
+                await route.fulfill({ json: { success: true, user: savedUser } })
+            })
+            await page.goto('/profile')
+            await editProfile(page)
+            const update = page.getByRole('button', { name: /^(Обновить данные|Сохраняем…)$/ })
+
+            await update.click()
+            await expect(update).toBeDisabled()
+            await expect(update).toHaveAttribute('aria-busy', 'true')
+            await expect(update).toHaveText('Сохраняем…')
+            await update.click({ force: true })
+            release()
+
+            await expect(page.getByRole('status')).toHaveText('Данные профиля обновлены')
+            expect(api.updates).toEqual([
+                {
+                    authorization: `Bearer ${TOKEN}`,
+                    body: {
+                        phone: '89131234567',
+                        profile: {
+                            firstname: 'Иван',
+                            middlename: 'Иванович',
+                            lastname: 'Петров',
+                            email: 'petrov@example.com',
+                            city: 'Томск',
+                        },
+                    },
+                },
+            ])
+            await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('Петров')
+
+            await page.reload()
+
+            await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('Петров')
+            await expect(page.getByLabel('Город', { exact: true })).toHaveValue('Томск')
+            await expect(page.getByRole('status')).toHaveCount(0)
+        })
+
+        test('shows field errors under the invalid fields and sends nothing', async ({ page }) => {
+            const api = await mockProfileApi(page, route => route.abort())
+            await page.goto('/profile')
+
+            await page.getByLabel('Имя', { exact: true }).fill('Ivanов')
+            await page.getByLabel('Email', { exact: true }).fill('ivan@')
+            await page.getByRole('button', { name: 'Обновить данные' }).click()
+
+            await expect(page.getByLabel('Имя', { exact: true })).toHaveAttribute('aria-invalid', 'true')
+            await expect(page.getByLabel('Email', { exact: true })).toHaveAccessibleDescription(
+                'Введите email в формате name@example.com'
+            )
+            expect(api.updates).toEqual([])
+            const overflow = await page.evaluate(
+                () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+            )
+            expect(overflow).toBe(0)
+        })
+
+        if (viewport.width === 1440) {
+            test('opening the profile again from the Header refills the form and clears its errors', async ({
+                page,
+            }) => {
+                await mockProfileApi(page, route => route.abort())
+                await page.goto('/profile')
+                await page.getByLabel('Имя', { exact: true }).fill('Ivanов')
+                await page.getByRole('button', { name: 'Обновить данные' }).click()
+                await expect(page.getByLabel('Имя', { exact: true })).toHaveAttribute('aria-invalid', 'true')
+
+                await page.getByRole('link', { name: 'Профиль' }).click()
+
+                await expect(page.getByLabel('Имя', { exact: true })).toHaveValue('Иван')
+                await expect(page.getByLabel('Имя', { exact: true })).not.toHaveAttribute('aria-invalid')
+            })
+        }
+
+        for (const [name, fail, message] of [
+            [
+                'a server error',
+                (route: Route) => route.fulfill({ status: 500, json: {} }),
+                'Не удалось обновить данные. Попробуйте ещё раз',
+            ],
+            [
+                'a lost connection',
+                (route: Route) => route.abort('internetdisconnected'),
+                'Нет связи с сервером. Проверьте подключение и попробуйте ещё раз',
+            ],
+        ] as const) {
+            test(`explains ${name} and keeps the typed values`, async ({ page }) => {
+                await mockProfileApi(page, fail)
+                await page.goto('/profile')
+                await editProfile(page)
+
+                await page.getByRole('button', { name: 'Обновить данные' }).click()
+
+                await expect(page.getByRole('alert')).toHaveText(message)
+                await expect(page.getByLabel('Фамилия', { exact: true })).toHaveValue('  Петров ')
+                await expect(page.getByLabel('Город', { exact: true })).toHaveValue('Томск')
+                await expect(page).toHaveURL('/profile')
+            })
+        }
+    })
+}
+
+test('a session the server rejects while saving ends it and opens the sign-in', async ({ page }) => {
+    await mockProfileApi(page, route => route.fulfill({ status: 401, json: { message: 'Unauthorized' } }))
+    await page.goto('/profile')
+    await editProfile(page)
+
+    await page.getByRole('button', { name: 'Обновить данные' }).click()
+
+    await expect(page).toHaveURL('/sign-in')
+    expect(await page.evaluate(() => localStorage.getItem('sessionToken'))).toBeNull()
+})
+
+test('an emptied email is sent as an empty string, saved by the server and stays empty after a reload', async ({
+    page,
+}) => {
+    const savedUser = { ...user, email: '', city: 'Томск' }
+    const api = await mockProfileApi(page, async route => {
+        api.saveOnServer(savedUser)
+        await route.fulfill({ json: { success: true, user: savedUser } })
+    })
+    await page.goto('/profile')
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('ivan@example.com')
+
+    await page.getByLabel('Email', { exact: true }).fill('')
+    await page.getByLabel('Город', { exact: true }).fill('Томск')
+    await page.getByRole('button', { name: 'Обновить данные' }).click()
+
+    await expect(page.getByRole('status')).toHaveText('Данные профиля обновлены')
+    expect(api.updates.map(update => update.body)).toStrictEqual([
+        {
+            phone: '89131234567',
+            profile: { firstname: 'Иван', middlename: 'Иванович', lastname: 'Иванов', email: '', city: 'Томск' },
+        },
+    ])
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('')
+
+    await page.reload()
+
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('')
+    await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('placeholder', 'Email')
+    await expect(page.getByLabel('Город', { exact: true })).toHaveValue('Томск')
 })

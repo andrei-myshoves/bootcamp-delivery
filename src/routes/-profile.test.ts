@@ -167,4 +167,21 @@ describe('/profile route guard', () => {
         expect(router.state.location.pathname).toBe('/profile')
         expect(fetchMock).toHaveBeenCalledOnce()
     })
+
+    it('fills the profile form from the user on every visit, so unsaved edits are dropped after leaving', async () => {
+        localStorage.setItem('sessionToken', 'session-token')
+        answerSession(() => jsonResponse({ success: true, user }))
+
+        const { router, authStore, load } = await openProfile()
+        await load
+        expect(authStore.profileForm.firstname).toBe('Иван')
+
+        authStore.setProfileField('firstname', 'Пётр')
+        await router.navigate({ to: '/' })
+        await router.navigate({ to: '/profile' })
+
+        expect(authStore.profileForm.firstname).toBe('Иван')
+        expect(authStore.user?.firstname).toBe('Иван')
+        expect(fetchMock).toHaveBeenCalledOnce()
+    })
 })
