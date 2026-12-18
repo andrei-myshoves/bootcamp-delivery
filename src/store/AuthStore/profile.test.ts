@@ -147,7 +147,7 @@ describe('AuthStore profile update', () => {
         ['success: false', () => jsonResponse({ success: false, reason: 'Некорректный email' }), 'rejected'],
         ['a success without a user', () => jsonResponse({ success: true }), 'server'],
         ['a success with a broken user', () => jsonResponse({ success: true, user: { _id: 1 } }), 'server'],
-        ['a rejected request (400)', () => jsonResponse({ message: 'email must be an email' }, 400), 'rejected'],
+        ['a rejected request (400)', () => jsonResponse({ message: 'Bad Request' }, 400), 'rejected'],
         ['a server error (500)', () => jsonResponse({}, 500), 'server'],
         ['a lost connection', () => Promise.reject(new TypeError('Failed to fetch')), 'network'],
     ])('reports %s as %s and keeps the user and the typed values', async (_case, response, kind) => {
@@ -248,14 +248,27 @@ describe('AuthStore profile update', () => {
             expect(store.user).toEqual(savedUser)
         })
 
-        it('keeps every typed value and the user when the server rejects an empty email', async () => {
+        it('clears a saved email: the server confirms the empty string and the user keeps it', async () => {
             signIn()
             fillForm('')
-            answer(() => jsonResponse({ message: ['email must be an email'], statusCode: 400 }, 400))
+            const savedUser = { ...user, ...expectedProfile('') }
+            answer(() => jsonResponse({ success: true, user: savedUser }))
+
+            await expect(store.updateProfile()).resolves.toBe(true)
+
+            expect(sent[0].body).toStrictEqual({ phone: '89131234567', profile: expectedProfile('') })
+            expect(store.user?.email).toBe('')
+            expect(store.profileForm.email).toBe('')
+        })
+
+        it('keeps every typed value, including an empty email, and the user when the update fails', async () => {
+            signIn()
+            fillForm('')
+            answer(() => jsonResponse({}, 500))
 
             await expect(store.updateProfile()).resolves.toBe(false)
 
-            expect(store.profileUpdateError).toEqual({ kind: 'rejected', reason: 'email must be an email' })
+            expect(store.profileUpdateError).toEqual({ kind: 'server' })
             expect(store.profileForm).toEqual({
                 firstname: ' Пётр',
                 middlename: 'Иванович',

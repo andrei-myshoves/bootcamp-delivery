@@ -294,7 +294,7 @@ describe('ProfilePage', () => {
     it.each([
         [
             'a rejected update',
-            () => jsonResponse({ message: 'email must be an email', statusCode: 400 }, 400),
+            () => jsonResponse({ message: 'Bad Request', statusCode: 400 }, 400),
             'Не удалось обновить данные. Проверьте значения и попробуйте ещё раз',
         ],
         ['a server error', () => jsonResponse({}, 500), 'Не удалось обновить данные. Попробуйте ещё раз'],
@@ -313,7 +313,7 @@ describe('ProfilePage', () => {
         await user.click(updateButton())
 
         expect(await screen.findByRole('alert')).toHaveTextContent(message)
-        expect(screen.queryByText(/email must be|Failed to fetch/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/Bad Request|Failed to fetch/)).not.toBeInTheDocument()
         expect(field('Город')).toHaveValue('Томск')
         expect(store.authStore.user).toEqual(fullUser)
         expect(screen.queryByRole('status')).not.toBeInTheDocument()

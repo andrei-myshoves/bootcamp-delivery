@@ -495,31 +495,33 @@ test('a session the server rejects while saving ends it and opens the sign-in', 
     expect(await page.evaluate(() => localStorage.getItem('sessionToken'))).toBeNull()
 })
 
-test('a user without an email saves the other fields and the email is sent as an empty string', async ({ page }) => {
-    const userWithoutEmail = {
-        _id: user._id,
-        phone: user.phone,
-        lastname: user.lastname,
-        firstname: user.firstname,
-        middlename: user.middlename,
-        city: user.city,
-    }
-    const api = await mockProfileApi(page, route =>
-        route.fulfill({ json: { success: true, user: { ...userWithoutEmail, city: 'Томск' } } })
-    )
-    api.saveOnServer(userWithoutEmail)
+test('an emptied email is sent as an empty string, saved by the server and stays empty after a reload', async ({
+    page,
+}) => {
+    const savedUser = { ...user, email: '', city: 'Томск' }
+    const api = await mockProfileApi(page, async route => {
+        api.saveOnServer(savedUser)
+        await route.fulfill({ json: { success: true, user: savedUser } })
+    })
     await page.goto('/profile')
-    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('')
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('ivan@example.com')
 
-    await page.getByLabel('Email', { exact: true }).fill('   ')
+    await page.getByLabel('Email', { exact: true }).fill('')
     await page.getByLabel('Город', { exact: true }).fill('Томск')
     await page.getByRole('button', { name: 'Обновить данные' }).click()
 
     await expect(page.getByRole('status')).toHaveText('Данные профиля обновлены')
-    expect(api.updates.map(update => update.body)).toEqual([
+    expect(api.updates.map(update => update.body)).toStrictEqual([
         {
             phone: '89131234567',
             profile: { firstname: 'Иван', middlename: 'Иванович', lastname: 'Иванов', email: '', city: 'Томск' },
         },
     ])
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('')
+
+    await page.reload()
+
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('')
+    await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('placeholder', 'Email')
+    await expect(page.getByLabel('Город', { exact: true })).toHaveValue('Томск')
 })
