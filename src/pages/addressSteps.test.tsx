@@ -238,18 +238,20 @@ describe.each(steps)('address step $name', ({ Page, nextStep, addressOf }) => {
     })
 })
 
-// Only «Куда доставить» ties the error texts to its inputs (aria-invalid, aria-describedby).
-describe('address step «Куда доставить» field states', () => {
+describe('address step field states', () => {
     beforeEach(() => {
         localStorage.clear()
         router.navigate.mockReset()
     })
 
-    it('marks only the fields that still have an error as invalid', async () => {
+    it.each([
+        ['«Откуда забрать»', PickupAddressPage],
+        ['«Куда доставить»', DeliveryAddressPage],
+    ])('%s marks only the fields that still have an error as invalid', async (_step, Page) => {
         const user = userEvent.setup()
         render(
             <StoreContext value={new RootStore()}>
-                <DeliveryAddressPage />
+                <Page />
             </StoreContext>,
             { wrapper: I18nProvider }
         )

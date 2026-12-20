@@ -5,7 +5,6 @@ import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 
 import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
-import { CHECKOUT_TOTAL_STEPS } from '@/components/checkout/checkoutSteps'
 import { StepProgress } from '@/components/checkout/StepProgress'
 import { Button } from '@/components/ui/button/Button'
 import { ReferralBanner } from '@/components/ui/referral-banner/ReferralBanner'
@@ -91,10 +90,7 @@ const DeliveryMethodPage = () => {
             </div>
 
             <div className="mb-4">
-                <StepProgress
-                    label={formatMessage({ id: 'common.step' }, { step: STEP, total: CHECKOUT_TOTAL_STEPS })}
-                    step={STEP}
-                />
+                <StepProgress step={STEP} />
             </div>
 
             <ul aria-label={formatMessage({ id: 'deliveryOption.listLabel' })} className="flex flex-col gap-2">

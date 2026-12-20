@@ -12,13 +12,13 @@ export default meta
 type Story = StoryObj<typeof StepProgress>
 
 export const DeliveryAddressStep: Story = {
-    args: { label: 'Шаг 5 из 7', step: 5 },
+    args: { step: 5 },
 }
 
 export const DeliveryPaymentStep: Story = {
-    args: { label: 'Шаг 6 из 7', step: 6 },
+    args: { step: 6 },
 }
 
 export const OrderReviewStep: Story = {
-    args: { label: 'Шаг 7 из 7', step: 7 },
+    args: { step: 7 },
 }

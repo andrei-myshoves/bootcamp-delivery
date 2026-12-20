@@ -111,221 +111,118 @@ const HomePage = () => {
     }, [deliveryCalculatorStore])
 
     return (
-        <div className="space-y-4">
-            <div className="hidden gap-4 lg:grid lg:grid-cols-2">
-                <Card className="space-y-6">
-                    <h2 className="text-4xl font-bold">{formatMessage({ id: 'calculator.title' })}</h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="space-y-6 p-6 lg:p-8">
+                <h2 className="text-2xl font-bold lg:text-4xl">{formatMessage({ id: 'calculator.title' })}</h2>
 
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.from' })}</p>
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <p className="text-sm font-medium">{formatMessage({ id: 'calculator.from' })}</p>
 
-                            <CitySelectSheet
-                                sheetTitle={formatMessage({ id: 'calculator.where' })}
-                                placeholder={formatMessage({ id: 'calculator.selectCity' })}
-                                closeLabel={formatMessage({ id: 'common.close' })}
-                                cities={deliveryCalculatorStore.cities}
-                                value={deliveryCalculatorStore.fromCity}
-                                popularCities={fromPopularCities}
-                                onChange={deliveryCalculatorStore.selectFromCity}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.to' })}</p>
-
-                            <CitySelectSheet
-                                sheetTitle={formatMessage({ id: 'calculator.where' })}
-                                placeholder={formatMessage({ id: 'calculator.selectCity' })}
-                                closeLabel={formatMessage({ id: 'common.close' })}
-                                cities={deliveryCalculatorStore.cities}
-                                popularCities={toPopularCities}
-                                value={deliveryCalculatorStore.toCity}
-                                onChange={deliveryCalculatorStore.selectToCity}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.size' })}</p>
-
-                            <PackageSelectSheet
-                                packages={deliveryCalculatorStore.visiblePackages}
-                                value={packageType}
-                                onChange={deliveryCalculatorStore.selectPackageType}
-                                images={packageImages}
-                            />
-                        </div>
+                        <CitySelectSheet
+                            sheetTitle={formatMessage({ id: 'calculator.where' })}
+                            placeholder={formatMessage({ id: 'calculator.selectCity' })}
+                            closeLabel={formatMessage({ id: 'common.close' })}
+                            cities={deliveryCalculatorStore.cities}
+                            value={deliveryCalculatorStore.fromCity}
+                            popularCities={fromPopularCities}
+                            onChange={deliveryCalculatorStore.selectFromCity}
+                        />
                     </div>
 
                     <div className="space-y-2">
-                        <Button
-                            size="form"
-                            className="w-full"
-                            onClick={handleCalculate}
-                            disabled={isCalculateDisabled}
-                            aria-busy={isCalculating}
-                        >
-                            {formatMessage({ id: 'calculator.calculate' })}
-                            <ArrowRight className="size-4" />
-                        </Button>
+                        <p className="text-sm font-medium">{formatMessage({ id: 'calculator.to' })}</p>
 
-                        {calculationErrorMessage && (
-                            <p role="alert" className="text-destructive text-sm">
-                                {calculationErrorMessage}
-                            </p>
-                        )}
-
-                        {referenceDataErrorMessages.length > 0 && (
-                            <>
-                                {referenceDataErrorMessages.map(message => (
-                                    <p key={message} role="alert" className="text-destructive text-sm">
-                                        {message}
-                                    </p>
-                                ))}
-
-                                <Button
-                                    variant="secondary"
-                                    size="form"
-                                    className="w-full"
-                                    onClick={deliveryCalculatorStore.loadReferenceData}
-                                >
-                                    {formatMessage({ id: 'common.retry' })}
-                                </Button>
-                            </>
-                        )}
-                    </div>
-                </Card>
-
-                <Card className="overflow-hidden p-0">
-                    <img
-                        src={DesktopBanner}
-                        alt={formatMessage({ id: 'common.brand' })}
-                        className="h-full w-full translate-y-20 scale-[1.4] object-cover"
-                    />
-                </Card>
-
-                <ReferralBanner
-                    title={formatMessage({ id: 'promo.freeDelivery' })}
-                    subtitle={formatMessage({ id: 'promo.inviteFriend' })}
-                    image={ReferralBannerHands}
-                    className="h-43"
-                    imageClassName="right-0 bottom-0 h-[115%]"
-                />
-
-                <Card className="space-y-6 p-6">
-                    <h2 className="text-2xl font-bold">{formatMessage({ id: 'tracking.title' })}</h2>
-
-                    <div className="flex flex-col gap-4 lg:flex-row">
-                        <Input
-                            className="placeholder:text-input-placeholder flex-1 px-4 py-3.5 lg:text-2xl"
-                            placeholder={formatMessage({ id: 'tracking.orderNumberPlaceholder' })}
+                        <CitySelectSheet
+                            sheetTitle={formatMessage({ id: 'calculator.where' })}
+                            placeholder={formatMessage({ id: 'calculator.selectCity' })}
+                            closeLabel={formatMessage({ id: 'common.close' })}
+                            cities={deliveryCalculatorStore.cities}
+                            popularCities={toPopularCities}
+                            value={deliveryCalculatorStore.toCity}
+                            onChange={deliveryCalculatorStore.selectToCity}
                         />
-
-                        <Button size="form">{formatMessage({ id: 'tracking.find' })}</Button>
-                    </div>
-                </Card>
-            </div>
-
-            <div className="space-y-4 lg:hidden">
-                <Card className="p-6">
-                    <h2 className="mb-6 text-2xl font-bold">{formatMessage({ id: 'calculator.title' })}</h2>
-
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.from' })}</p>
-
-                            <CitySelectSheet
-                                sheetTitle={formatMessage({ id: 'calculator.where' })}
-                                placeholder={formatMessage({ id: 'calculator.selectCity' })}
-                                closeLabel={formatMessage({ id: 'common.close' })}
-                                cities={deliveryCalculatorStore.cities}
-                                popularCities={fromPopularCities}
-                                value={deliveryCalculatorStore.fromCity}
-                                onChange={deliveryCalculatorStore.selectFromCity}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.to' })}</p>
-
-                            <CitySelectSheet
-                                sheetTitle={formatMessage({ id: 'calculator.where' })}
-                                placeholder={formatMessage({ id: 'calculator.selectCity' })}
-                                closeLabel={formatMessage({ id: 'common.close' })}
-                                cities={deliveryCalculatorStore.cities}
-                                popularCities={toPopularCities}
-                                value={deliveryCalculatorStore.toCity}
-                                onChange={deliveryCalculatorStore.selectToCity}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.size' })}</p>
-
-                            <PackageSelectSheet
-                                packages={deliveryCalculatorStore.visiblePackages}
-                                value={packageType}
-                                onChange={deliveryCalculatorStore.selectPackageType}
-                                images={packageImages}
-                            />
-                        </div>
                     </div>
 
-                    <div className="mt-6 space-y-2">
-                        <Button
-                            size="form"
-                            className="w-full"
-                            onClick={handleCalculate}
-                            disabled={isCalculateDisabled}
-                            aria-busy={isCalculating}
-                        >
-                            {formatMessage({ id: 'calculator.calculate' })}
-                            <ArrowRight className="size-4" />
-                        </Button>
+                    <div className="space-y-2">
+                        <p className="text-sm font-medium">{formatMessage({ id: 'calculator.size' })}</p>
 
-                        {calculationErrorMessage && (
-                            <p role="alert" className="text-destructive text-sm">
-                                {calculationErrorMessage}
-                            </p>
-                        )}
-
-                        {referenceDataErrorMessages.length > 0 && (
-                            <>
-                                {referenceDataErrorMessages.map(message => (
-                                    <p key={message} role="alert" className="text-destructive text-sm">
-                                        {message}
-                                    </p>
-                                ))}
-
-                                <Button
-                                    variant="secondary"
-                                    size="form"
-                                    className="w-full"
-                                    onClick={deliveryCalculatorStore.loadReferenceData}
-                                >
-                                    {formatMessage({ id: 'common.retry' })}
-                                </Button>
-                            </>
-                        )}
+                        <PackageSelectSheet
+                            packages={deliveryCalculatorStore.visiblePackages}
+                            value={packageType}
+                            onChange={deliveryCalculatorStore.selectPackageType}
+                            images={packageImages}
+                        />
                     </div>
-                </Card>
+                </div>
 
-                <Card className="space-y-6 p-6">
-                    <h2 className="text-2xl font-bold">{formatMessage({ id: 'tracking.title' })}</h2>
+                <div className="space-y-2">
+                    <Button
+                        size="form"
+                        className="w-full"
+                        onClick={handleCalculate}
+                        disabled={isCalculateDisabled}
+                        aria-busy={isCalculating}
+                    >
+                        {formatMessage({ id: 'calculator.calculate' })}
+                        <ArrowRight className="size-4" />
+                    </Button>
 
-                    <Input placeholder={formatMessage({ id: 'tracking.orderNumberPlaceholder' })} />
+                    {calculationErrorMessage && (
+                        <p role="alert" className="text-destructive text-sm">
+                            {calculationErrorMessage}
+                        </p>
+                    )}
+
+                    {referenceDataErrorMessages.length > 0 && (
+                        <>
+                            {referenceDataErrorMessages.map(message => (
+                                <p key={message} role="alert" className="text-destructive text-sm">
+                                    {message}
+                                </p>
+                            ))}
+
+                            <Button
+                                variant="secondary"
+                                size="form"
+                                className="w-full"
+                                onClick={deliveryCalculatorStore.loadReferenceData}
+                            >
+                                {formatMessage({ id: 'common.retry' })}
+                            </Button>
+                        </>
+                    )}
+                </div>
+            </Card>
+
+            <Card className="hidden overflow-hidden p-0 lg:flex">
+                <img
+                    src={DesktopBanner}
+                    alt={formatMessage({ id: 'common.brand' })}
+                    className="h-full w-full translate-y-20 scale-[1.4] object-cover"
+                />
+            </Card>
+
+            <Card className="space-y-6 p-6 lg:col-start-2 lg:row-start-2">
+                <h2 className="text-2xl font-bold">{formatMessage({ id: 'tracking.title' })}</h2>
+
+                <div className="flex flex-col gap-6 lg:flex-row lg:gap-4">
+                    <Input
+                        className="lg:placeholder:text-input-placeholder lg:py-3.5 lg:text-2xl"
+                        placeholder={formatMessage({ id: 'tracking.orderNumberPlaceholder' })}
+                    />
 
                     <Button size="form">{formatMessage({ id: 'tracking.find' })}</Button>
-                </Card>
+                </div>
+            </Card>
 
-                <ReferralBanner
-                    title={formatMessage({ id: 'promo.freeDelivery' })}
-                    subtitle={formatMessage({ id: 'promo.inviteFriend' })}
-                    image={ReferralBannerHands}
-                    className="h-22.5"
-                    imageClassName="right-0 bottom-0 h-full"
-                />
-            </div>
+            <ReferralBanner
+                title={formatMessage({ id: 'promo.freeDelivery' })}
+                subtitle={formatMessage({ id: 'promo.inviteFriend' })}
+                image={ReferralBannerHands}
+                className="h-22.5 lg:col-start-1 lg:row-start-2 lg:h-43"
+                imageClassName="right-0 bottom-0 h-full lg:h-[115%]"
+            />
         </div>
     )
 }
