@@ -1,7 +1,7 @@
 import { Sheet, SheetContent, SheetHeader, SheetClose, SheetTitle } from '@/components/ui/sheet/sheet'
-import { Button } from '@/components/ui/button/Button'
+import { Button, buttonVariants } from '@/components/ui/button/Button'
 import { X, ChevronRight } from 'lucide-react'
-import type { DeliveryPoint } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
+import type { DeliveryPoint, PopularCity } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { CitySelectTrigger } from './CitySelectTrigger'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/utils'
@@ -10,7 +10,7 @@ interface CitySelectSheetProps {
     sheetTitle: string
     placeholder: string
     cities: DeliveryPoint[]
-    popularCities: DeliveryPoint[]
+    popularCities: PopularCity[]
     value: DeliveryPoint
     onChange?: (city: DeliveryPoint) => void
 }
@@ -40,16 +40,30 @@ export function CitySelectSheet({
 
             {popularCities.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
-                    {popularCities.map(city => (
-                        <Button
-                            key={city.id}
-                            variant="wrapper"
-                            onClick={() => handleSelect(city)}
-                            className="text-muted-foreground bg-transparent px-0 text-base underline"
-                        >
-                            {city.name}
-                        </Button>
-                    ))}
+                    {popularCities.map(({ name, city }) =>
+                        city ? (
+                            <Button
+                                key={city.id}
+                                variant="wrapper"
+                                onClick={() => handleSelect(city)}
+                                className="text-muted-foreground bg-transparent px-0 text-base underline"
+                            >
+                                {name}
+                            </Button>
+                        ) : (
+                            <span
+                                key={name}
+                                aria-hidden
+                                className={cn(
+                                    buttonVariants({ variant: 'wrapper' }),
+                                    'text-muted-foreground bg-transparent px-0 text-base underline',
+                                    'invisible'
+                                )}
+                            >
+                                {name}
+                            </span>
+                        )
+                    )}
                 </div>
             )}
 
