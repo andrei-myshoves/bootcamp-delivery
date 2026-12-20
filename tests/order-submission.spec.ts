@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
+import { seedDraft } from './referenceData'
 
 /**
  * Every test answers the backend itself (page.route), so no request reaches the real API
@@ -24,17 +25,7 @@ const completeDraft: Record<string, unknown> = {
     payer: 'sender',
 }
 
-const seed = async (page: Page, draft: Record<string, unknown>) => {
-    await page.goto('/')
-    await page.evaluate(values => {
-        localStorage.clear()
-
-        for (const [key, value] of Object.entries(values)) {
-            // The app stores plain strings (payer, package id) as-is and everything else as JSON.
-            localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value))
-        }
-    }, draft)
-}
+const seed = seedDraft
 
 const withoutKey = (draft: Record<string, unknown>, key: string) =>
     Object.fromEntries(Object.entries(draft).filter(([draftKey]) => draftKey !== key))

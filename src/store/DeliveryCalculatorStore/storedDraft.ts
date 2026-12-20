@@ -144,7 +144,7 @@ const isRecipientData = (value: unknown): value is RecipientData =>
 const isAddressData = (value: unknown): value is AddressData =>
     isRecord(value) && [value.street, value.house, value.apartment, value.courierNote].every(isString)
 
-const isDeliveryPoint = (value: unknown): value is DeliveryPoint =>
+export const isDeliveryPoint = (value: unknown): value is DeliveryPoint =>
     isRecord(value) &&
     isFilledString(value.id) &&
     isFilledString(value.name) &&
@@ -183,12 +183,8 @@ const toLastOrder = (value: unknown): PlacedOrder | null => (isPlacedOrder(value
 const toDeliveryPoint = (value: unknown): DeliveryPoint | null => (isDeliveryPoint(value) ? value : null)
 
 export function readDraft(storage: Storage | null): StoredDraft {
-    const removedKeys = new Set<DraftKey>()
-
     const forget = (...keys: DraftKey[]) => {
         for (const key of keys) {
-            removedKeys.add(key)
-
             if (storage) {
                 removeItem(storage, key)
             }
@@ -220,9 +216,8 @@ export function readDraft(storage: Storage | null): StoredDraft {
     const calculatedPackageId = read('calculatedPackageId', saved => (saved === '' ? null : saved))
     const savedOption = readJson('selectedDeliveryOption', value => (isDeliveryOption(value) ? value : null))
 
-    const isRouteBroken = removedKeys.has('fromCity') || removedKeys.has('toCity')
     const calculation =
-        !isRouteBroken && deliveryOptions && deliveryOptions.length > 0 && calculatedPackageId
+        fromCity && toCity && deliveryOptions && deliveryOptions.length > 0 && calculatedPackageId
             ? { deliveryOptions, calculatedPackageId }
             : null
     const selectedDeliveryOption = calculation?.deliveryOptions.find(({ id }) => id === savedOption?.id) ?? null
@@ -250,8 +245,8 @@ export function readDraft(storage: Storage | null): StoredDraft {
 }
 
 interface DraftState {
-    fromCity: DeliveryPoint
-    toCity: DeliveryPoint
+    fromCity: DeliveryPoint | null
+    toCity: DeliveryPoint | null
     deliveryOptions: DeliveryOption[]
     selectedDeliveryOption: DeliveryOption | null
     calculatedPackageId: string | null
@@ -270,8 +265,8 @@ const toFilledFormJson = (form: RecipientData | AddressData): string | null =>
     Object.values(form).some(field => field !== '') ? toJson(form) : null
 
 export const toStoredValues = (state: DraftState): StoredValues => ({
-    fromCity: toJson(state.fromCity),
-    toCity: toJson(state.toCity),
+    fromCity: state.fromCity && toJson(state.fromCity),
+    toCity: state.toCity && toJson(state.toCity),
     deliveryOptions: state.deliveryOptions.length > 0 ? toJson(state.deliveryOptions) : null,
     selectedDeliveryOption: state.selectedDeliveryOption && toJson(state.selectedDeliveryOption),
     calculatedPackageId: state.calculatedPackageId,

@@ -13,8 +13,8 @@ export interface OrderDraft {
     packageId: string | null
     /** `type` of the selected tariff; null while no tariff is selected. */
     optionType: string | null
-    senderPointId: string
-    receiverPointId: string
+    senderPointId: string | null
+    receiverPointId: string | null
     sender: RecipientData
     receiver: RecipientData
     senderAddress: AddressData
@@ -69,13 +69,13 @@ const toAddressDto = (address: AddressData): CreateDeliveryOrderSenderAddressDto
  * breaks the checkout validation rules, the result lists it and no request may be sent.
  */
 export function createOrderDto(draft: OrderDraft): CreateOrderDtoResult {
-    const { packageId, optionType } = draft
+    const { packageId, optionType, senderPointId, receiverPointId } = draft
     const missingFields: OrderDraftField[] = []
 
     if (!isFilled(packageId)) missingFields.push('package')
     if (!isDeliveryOptionType(optionType)) missingFields.push('deliveryOption')
-    if (!isFilled(draft.senderPointId)) missingFields.push('fromCity')
-    if (!isFilled(draft.receiverPointId)) missingFields.push('toCity')
+    if (!isFilled(senderPointId)) missingFields.push('fromCity')
+    if (!isFilled(receiverPointId)) missingFields.push('toCity')
     if (!isPersonValid(draft.receiver)) missingFields.push('recipient')
     if (!isPersonValid(draft.sender)) missingFields.push('sender')
     if (!isAddressValid(draft.senderAddress)) missingFields.push('pickupAddress')
@@ -83,7 +83,13 @@ export function createOrderDto(draft: OrderDraft): CreateOrderDtoResult {
     if (!isPayer(draft.payer)) missingFields.push('payer')
 
     // The repeated checks only narrow the types; the values were validated above.
-    if (missingFields.length > 0 || !isFilled(packageId) || !isDeliveryOptionType(optionType)) {
+    if (
+        missingFields.length > 0 ||
+        !isFilled(packageId) ||
+        !isDeliveryOptionType(optionType) ||
+        !isFilled(senderPointId) ||
+        !isFilled(receiverPointId)
+    ) {
         return { ok: false, missingFields }
     }
 
@@ -92,10 +98,10 @@ export function createOrderDto(draft: OrderDraft): CreateOrderDtoResult {
         dto: {
             packageId,
             optionType,
-            senderPointId: draft.senderPointId,
+            senderPointId,
             senderAddress: toAddressDto(draft.senderAddress),
             sender: toPersonDto(draft.sender),
-            receiverPointId: draft.receiverPointId,
+            receiverPointId,
             receiverAddress: {
                 ...toAddressDto(draft.receiverAddress),
                 isNonContact: draft.isNonContact,

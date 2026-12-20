@@ -76,6 +76,8 @@ const selectPackage = async (user: ReturnType<typeof userEvent.setup>, name: Reg
 }
 
 const renderPage = (store = new RootStore()) => {
+    void store.deliveryCalculatorStore.loadReferenceData()
+
     const { unmount } = render(
         <StoreContext value={store}>
             <HomePage />
@@ -91,6 +93,8 @@ describe('HomePage', () => {
 
     beforeEach(() => {
         localStorage.clear()
+        localStorage.setItem('fromCity', JSON.stringify(points.points[0]))
+        localStorage.setItem('toCity', JSON.stringify(points.points[1]))
         fetchMock.mockReset()
         router.navigate.mockReset()
         vi.stubGlobal('fetch', fetchMock)
@@ -99,6 +103,95 @@ describe('HomePage', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals()
+    })
+
+    it('shows no chosen city and keeps «Рассчитать» disabled before the backend list arrives', async () => {
+        localStorage.clear()
+        stubApi(fetchMock, [])
+        const store = new RootStore()
+        render(
+            <StoreContext value={store}>
+                <HomePage />
+            </StoreContext>,
+            { wrapper: I18nProvider }
+        )
+
+        expect(calculatorOf().getAllByText('Выберите город')).toHaveLength(2)
+        expect(calculatorOf().getByRole('button', { name: 'Рассчитать' })).toBeDisabled()
+        expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('does not request the reference lists again when the page is opened again', async () => {
+        stubApi(fetchMock, [])
+        const store = new RootStore()
+        await store.deliveryCalculatorStore.loadReferenceData()
+        fetchMock.mockClear()
+
+        for (let visit = 0; visit < 2; visit += 1) {
+            const { unmount } = render(
+                <StoreContext value={store}>
+                    <HomePage />
+                </StoreContext>,
+                { wrapper: I18nProvider }
+            )
+            unmount()
+        }
+
+        expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('links the popular cities to the loaded points by id and picks the backend point', async () => {
+        const user = userEvent.setup()
+        const tomsk = { id: '12', name: 'Томск', latitude: 56.4847, longitude: 84.9482 }
+        stubApi(fetchMock, [], { success: true, points: [...points.points, tomsk] })
+        const { store } = renderPage()
+
+        const [fromTomsk] = await calculatorOf().findAllByRole('button', { name: 'Томск' })
+        await user.click(fromTomsk)
+
+        expect(store.deliveryCalculatorStore.fromCity).toEqual(tomsk)
+        expect(calculatorOf().queryByRole('button', { name: 'Новосибирск' })).not.toBeInTheDocument()
+    })
+
+    it('reports a city list that cannot be loaded and loads it again with «Повторить»', async () => {
+        const user = userEvent.setup()
+        let isPointsAvailable = false
+        fetchMock.mockImplementation(async input => {
+            const { pathname } = new URL(new Request(input).url)
+
+            if (pathname.endsWith('/delivery/points')) {
+                return isPointsAvailable ? jsonResponse(points) : jsonResponse({ success: false, reason: 'Недоступно' })
+            }
+
+            return jsonResponse(packageTypes)
+        })
+        renderPage()
+
+        expect(await calculatorOf().findByRole('alert')).toHaveTextContent('Не удалось загрузить список городов')
+        await selectPackage(user, /Конверт/)
+        expect(calculatorOf().getByRole('button', { name: 'Рассчитать' })).toBeDisabled()
+
+        isPointsAvailable = true
+        await user.click(calculatorOf().getByRole('button', { name: 'Повторить' }))
+
+        await waitFor(() => expect(calculatorOf().queryByRole('alert')).not.toBeInTheDocument())
+        expect(calculatorOf().getByRole('button', { name: 'Рассчитать' })).toBeEnabled()
+        expect(calculatorOf().queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
+    })
+
+    it('reports an empty city list and a package list that cannot be loaded separately', async () => {
+        fetchMock.mockImplementation(async input => {
+            const { pathname } = new URL(new Request(input).url)
+
+            return pathname.endsWith('/delivery/points')
+                ? jsonResponse({ success: true, points: [] })
+                : jsonResponse({ success: false, reason: 'Недоступно' })
+        })
+        renderPage()
+
+        await waitFor(() => expect(calculatorOf().getAllByRole('alert')).toHaveLength(2))
+        expect(calculatorOf().getByText('Сейчас нет доступных городов для доставки')).toBeInTheDocument()
+        expect(calculatorOf().getByText('Не удалось загрузить размеры посылок')).toBeInTheDocument()
     })
 
     it('keeps «Рассчитать» disabled in both layouts until a package size is selected', async () => {

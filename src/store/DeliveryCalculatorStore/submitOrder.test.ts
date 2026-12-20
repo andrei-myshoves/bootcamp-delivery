@@ -126,7 +126,17 @@ describe('DeliveryCalculatorStore.submitOrder', () => {
         }
 
         // The cities chosen in the calculator stay.
-        expect(store.fromCity.name).toBe('Москва')
+        expect(store.fromCity?.name).toBe('Москва')
+    })
+
+    it('sends nothing with restored cities until the backend list confirms them', async () => {
+        const reloaded = new DeliveryCalculatorStore()
+
+        await expect(reloaded.submitOrder()).resolves.toBeNull()
+
+        expect(reloaded.fromCity).toEqual(moscow)
+        expect(reloaded.orderSubmitError).toEqual({ kind: 'missingData', fields: ['fromCity', 'toCity'] })
+        expect(fetchMock).not.toHaveBeenCalled()
     })
 
     it('restores the created order after a reload without sending it again', async () => {

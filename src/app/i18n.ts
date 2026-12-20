@@ -93,6 +93,10 @@ export const messages = {
     'calculator.serverError': 'Не удалось рассчитать доставку. Попробуйте ещё раз',
     'calculator.packageRequired': 'Выберите размер посылки, чтобы рассчитать доставку',
     'calculator.noOptions': 'Для этого маршрута нет доступных тарифов. Выберите другие города или размер посылки',
+    'calculator.citiesLoadError': 'Не удалось загрузить список городов',
+    'calculator.noCities': 'Сейчас нет доступных городов для доставки',
+    'calculator.packageTypesLoadError': 'Не удалось загрузить размеры посылок',
+    'calculator.noPackageTypes': 'Сейчас нет доступных размеров посылок',
 
     'promo.freeDelivery': 'Бесплатная доставка',
     'promo.inviteFriend': 'за приведенного друга',

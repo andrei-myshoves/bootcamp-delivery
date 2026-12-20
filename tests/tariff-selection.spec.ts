@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { seedDraft } from './referenceData'
 
 const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 const standardOption = { id: 'default', price: 32500, days: 5, name: 'Обычная доставка', type: 'default' }
@@ -10,16 +11,7 @@ const viewports = [
 ]
 
 /** A calculation result without a chosen tariff; no request reaches the real API. */
-const seedTariffs = async (page: Page, draft: Record<string, unknown>) => {
-    await page.goto('/')
-    await page.evaluate(values => {
-        localStorage.clear()
-
-        for (const [key, value] of Object.entries(values)) {
-            localStorage.setItem(key, JSON.stringify(value))
-        }
-    }, draft)
-}
+const seedTariffs = seedDraft
 
 const tariffList = (page: Page) => page.getByRole('list', { name: 'Тарифы доставки' })
 const tariff = (page: Page, name: string) => tariffList(page).getByRole('button', { name: new RegExp(`^${name},`) })

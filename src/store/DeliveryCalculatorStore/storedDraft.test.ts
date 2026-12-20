@@ -10,6 +10,7 @@ const sender = { lastName: 'Smith', firstName: 'John', middleName: '', phone: '+
 const address = { street: 'Новорогожская', house: '24', apartment: '17', courierNote: '' }
 const option = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 const tomsk = { id: '5', name: 'Томск', latitude: 56.4847, longitude: 84.9482 }
+const novosibirsk = { id: '3', name: 'Новосибирск', latitude: 55.0084, longitude: 82.9357 }
 const EMPTY_PERSON = { lastName: '', firstName: '', middleName: '', phone: '' }
 const placedOrder = {
     id: 'order-1',
@@ -52,6 +53,7 @@ const saveRaw = (values: Record<string, string>) => {
 const saveValidDraft = () =>
     saveRaw({
         fromCity: JSON.stringify(tomsk),
+        toCity: JSON.stringify(novosibirsk),
         deliveryOptions: JSON.stringify([option]),
         selectedDeliveryOption: JSON.stringify(option),
         calculatedPackageId: 'envelope',
@@ -143,7 +145,7 @@ describe('reading the saved draft', () => {
 
         const store = new DeliveryCalculatorStore()
 
-        expect(store.fromCity.name).toBe('Москва')
+        expect(store.fromCity).toBeNull()
         expect(store.deliveryOptions).toEqual([])
         expect(store.selectedDeliveryOption).toBeNull()
         expect(store.lastOrder).toBeNull()
@@ -342,6 +344,8 @@ describe('readDraft', () => {
 
     it.each([
         ['tariffs without the package they were calculated for', 'calculatedPackageId'],
+        ['tariffs without the departure city they were calculated from', 'fromCity'],
+        ['tariffs without the destination city they were calculated to', 'toCity'],
         ['a calculated package without its tariffs', 'deliveryOptions'],
     ])('drops %s together with the chosen tariff', (_case, missingKey) => {
         saveValidDraft()
@@ -455,7 +459,7 @@ describe('the store with a storage that fails', () => {
 
         const store = new DeliveryCalculatorStore()
 
-        expect(store.fromCity.name).toBe('Москва')
+        expect(store.fromCity).toBeNull()
         expect(store.recipient).toEqual(EMPTY_PERSON)
 
         store.setRecipient(recipient)
