@@ -1,33 +1,38 @@
+import type { IntlShape } from 'react-intl'
+
+import type { MessageId } from '@/app/i18n'
 import type { DeliveryPoint, PopularCity } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 interface PopularCityOption {
     id: string
-    placeholder: string
+    label: MessageId
 }
 
 export const FROM_POPULAR_CITIES: readonly PopularCityOption[] = [
-    { id: '2', placeholder: 'Санкт-Петербург' },
-    { id: '3', placeholder: 'Новосибирск' },
-    { id: '12', placeholder: 'Томск' },
+    { id: '2', label: 'city.stPetersburg' },
+    { id: '3', label: 'city.novosibirsk' },
+    { id: '12', label: 'city.tomsk' },
 ]
 
 export const TO_POPULAR_CITIES: readonly PopularCityOption[] = [
-    { id: '3', placeholder: 'Новосибирск' },
-    { id: '12', placeholder: 'Томск' },
-    { id: '1', placeholder: 'Москва' },
+    { id: '3', label: 'city.novosibirsk' },
+    { id: '12', label: 'city.tomsk' },
+    { id: '1', label: 'city.moscow' },
 ]
 
 export const resolvePopularCities = (
     options: readonly PopularCityOption[],
     cities: DeliveryPoint[],
-    isLoadingCities: boolean
+    isLoadingCities: boolean,
+    formatMessage: IntlShape['formatMessage']
 ): PopularCity[] =>
-    options.flatMap(({ id, placeholder }): PopularCity[] => {
+    options.flatMap(({ id, label }): PopularCity[] => {
+        const name = formatMessage({ id: label })
         const city = cities.find(point => point.id === id)
 
         if (city) {
-            return [{ name: city.name, city }]
+            return [{ name, city }]
         }
 
-        return isLoadingCities ? [{ name: placeholder, city: null }] : []
+        return isLoadingCities ? [{ name, city: null }] : []
     })

@@ -71,6 +71,11 @@ export const messages = {
     'deliveryOption.days':
         '{days, plural, one {# рабочий день} few {# рабочих дня} many {# рабочих дней} other {# рабочего дня}}',
 
+    'city.moscow': 'Москва',
+    'city.stPetersburg': 'Санкт-Петербург',
+    'city.novosibirsk': 'Новосибирск',
+    'city.tomsk': 'Томск',
+
     'calculator.title': 'Рассчитать доставку',
     'calculator.from': 'Город отправки',
     'calculator.to': 'Город назначения',
