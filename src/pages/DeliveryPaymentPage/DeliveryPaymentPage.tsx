@@ -5,7 +5,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 
 import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
-import { CHECKOUT_TOTAL_STEPS, PAYER_LABEL_KEYS } from '@/components/checkout/checkoutSteps'
+import { PAYER_LABEL_KEYS } from '@/components/checkout/checkoutSteps'
 import { OrderSummaryCard } from '@/components/checkout/OrderSummaryCard'
 import { StepProgress } from '@/components/checkout/StepProgress'
 import { useOrderSummaryRows } from '@/components/checkout/useOrderSummaryRows'
@@ -69,10 +69,7 @@ const DeliveryPaymentPage = () => {
                             {formatMessage({ id: 'order.payment' })}
                         </h1>
 
-                        <StepProgress
-                            label={formatMessage({ id: 'common.step' }, { step: STEP, total: CHECKOUT_TOTAL_STEPS })}
-                            step={STEP}
-                        />
+                        <StepProgress step={STEP} />
 
                         <p id={whoPaysId} className="text-lg leading-6.5">
                             {formatMessage({ id: 'order.payer' })}

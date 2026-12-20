@@ -60,10 +60,8 @@ const stubApi = (
 const calculationRequests = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>) =>
     fetchMock.mock.calls.filter(([input]) => new Request(input).url.endsWith('/delivery/calc'))
 
-// The page renders the calculator twice (Desktop and Mobile); jsdom applies no media queries, so the
-// tests work with the first copy, the same markup and handlers serve both layouts.
 const calculatorOf = () => {
-    const card = screen.getAllByRole('heading', { name: 'Рассчитать доставку' })[0].parentElement
+    const card = screen.getByRole('heading', { name: 'Рассчитать доставку' }).parentElement
 
     if (!card) throw new Error('The calculator card is not rendered')
 
@@ -194,20 +192,16 @@ describe('HomePage', () => {
         expect(calculatorOf().getByText('Не удалось загрузить размеры посылок')).toBeInTheDocument()
     })
 
-    it('keeps «Рассчитать» disabled in both layouts until a package size is selected', async () => {
+    it('keeps «Рассчитать» disabled until a package size is selected', async () => {
         const user = userEvent.setup()
         stubApi(fetchMock, [])
         renderPage()
 
-        for (const button of screen.getAllByRole('button', { name: 'Рассчитать' })) {
-            expect(button).toBeDisabled()
-        }
+        expect(screen.getByRole('button', { name: 'Рассчитать' })).toBeDisabled()
 
         await selectPackage(user, /Конверт/)
 
-        for (const button of screen.getAllByRole('button', { name: 'Рассчитать' })) {
-            expect(button).toBeEnabled()
-        }
+        expect(screen.getByRole('button', { name: 'Рассчитать' })).toBeEnabled()
     })
 
     it('keeps «Рассчитать» disabled while a chosen city is not among the cities loaded from the backend', async () => {
@@ -218,9 +212,7 @@ describe('HomePage', () => {
         await waitFor(() => expect(store.deliveryCalculatorStore.isLoadingCities).toBe(false))
         await selectPackage(user, /Конверт/)
 
-        for (const button of screen.getAllByRole('button', { name: 'Рассчитать' })) {
-            expect(button).toBeDisabled()
-        }
+        expect(screen.getByRole('button', { name: 'Рассчитать' })).toBeDisabled()
 
         expect(calculationRequests(fetchMock)).toHaveLength(0)
     })

@@ -1,18 +1,15 @@
 import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
-import { type ChangeEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 
 import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
+import { PersonForm } from '@/components/checkout/PersonForm'
+import { OrderSummaryCard } from '@/components/checkout/OrderSummaryCard'
 import { StepProgress } from '@/components/checkout/StepProgress'
+import { useOrderSummaryRows } from '@/components/checkout/useOrderSummaryRows'
 import { Button } from '@/components/ui/button/Button'
-import { Input } from '@/components/ui/input/Input'
-import { CHECKOUT_TOTAL_STEPS, getPersonErrorMessages } from '@/components/checkout/checkoutSteps'
-import { useFieldErrors } from '@/components/checkout/useFieldErrors'
-import { getPersonErrors, isPersonValid, toPhoneInput } from '@/shared/lib/checkout-validation'
 import { useStore } from '@/hooks/useStore'
-import type { RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 const STEP = 2
 
@@ -20,166 +17,56 @@ const RecipientPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
     const { formatMessage } = useIntl()
-
-    const { errors, validateAll, revalidateField } = useFieldErrors(getPersonErrors)
-
-    const { recipient, selectedDeliveryOption } = deliveryCalculatorStore
-
-    const errorMessages = getPersonErrorMessages(errors, formatMessage)
+    const orderSummaryRows = useOrderSummaryRows()
+    const summaryRows = orderSummaryRows.slice(0, STEP)
 
     const handleBack = () => {
         void navigate({ to: '/deliverymethod' })
     }
 
-    /** Saves the changed field and, once the form was checked, updates that field's error only. */
-    const changeRecipient = (field: keyof RecipientData, value: string) => {
-        const updated = { ...recipient, [field]: value }
-
-        deliveryCalculatorStore.setRecipient(updated)
-        revalidateField(field, updated)
-    }
-
-    const handleLastNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-        changeRecipient('lastName', event.target.value)
-    }
-
-    const handleFirstNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-        changeRecipient('firstName', event.target.value)
-    }
-
-    const handleMiddleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-        changeRecipient('middleName', event.target.value)
-    }
-
-    const handlePhoneChange = (event: ChangeEvent<HTMLInputElement>) => {
-        changeRecipient('phone', toPhoneInput(event.target.value))
-    }
-
     const handleContinue = () => {
-        validateAll(recipient)
-
-        if (!isPersonValid(recipient)) {
-            return
-        }
-
         void navigate({ to: '/sender' })
     }
 
     return (
         <div className="w-full">
-            <div className="hidden lg:block">
-                <CheckoutBreadcrumbs step={STEP} className="mt-10 mb-6" />
+            <div className="mb-6 flex items-center gap-4 lg:hidden">
+                <Button
+                    variant="wrapper"
+                    className="bg-transparent"
+                    size="icon"
+                    aria-label={formatMessage({ id: 'common.back' })}
+                    onClick={handleBack}
+                >
+                    <ChevronLeft className="size-6" />
+                </Button>
 
-                <h1 className="mb-6 text-2xl font-bold">{formatMessage({ id: 'person.recipient' })}</h1>
+                <h1 className="text-2xl leading-8 font-bold">{formatMessage({ id: 'person.recipient' })}</h1>
             </div>
 
-            <div className="lg:hidden">
-                <div className="mb-6 flex items-center gap-4">
-                    <Button
-                        variant="wrapper"
-                        className="bg-transparent"
-                        size="icon"
-                        aria-label={formatMessage({ id: 'common.back' })}
-                        onClick={handleBack}
-                    >
-                        <ChevronLeft className="size-6" />
-                    </Button>
+            <div className="lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_482px] lg:items-start lg:gap-4">
+                <div className="flex flex-col gap-4 lg:gap-6">
+                    <CheckoutBreadcrumbs step={STEP} className="hidden lg:block" />
 
-                    <h1 className="text-2xl font-bold">{formatMessage({ id: 'person.recipient' })}</h1>
-                </div>
-            </div>
+                    <h1 className="hidden text-2xl leading-8 font-bold lg:block">
+                        {formatMessage({ id: 'person.recipient' })}
+                    </h1>
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_482px]">
-                <div>
-                    <div className="mb-6">
-                        <StepProgress
-                            label={formatMessage({ id: 'common.step' }, { step: STEP, total: CHECKOUT_TOTAL_STEPS })}
-                            step={STEP}
-                        />
-                    </div>
+                    <StepProgress step={STEP} />
 
-                    <div className="max-w-118.75">
-                        <div className="space-y-4">
-                            <Input
-                                label={formatMessage({ id: 'person.lastName' })}
-                                placeholder={formatMessage({ id: 'person.lastNamePlaceholder' })}
-                                value={recipient.lastName}
-                                onChange={handleLastNameChange}
-                            />
-
-                            {errorMessages.lastName && (
-                                <p className="text-destructive text-sm">{errorMessages.lastName}</p>
-                            )}
-
-                            <Input
-                                label={formatMessage({ id: 'person.firstName' })}
-                                placeholder={formatMessage({ id: 'person.firstNamePlaceholder' })}
-                                value={recipient.firstName}
-                                onChange={handleFirstNameChange}
-                            />
-
-                            {errorMessages.firstName && (
-                                <p className="text-destructive text-sm">{errorMessages.firstName}</p>
-                            )}
-
-                            <Input
-                                label={formatMessage({ id: 'person.middleName' })}
-                                placeholder={formatMessage({ id: 'person.middleNamePlaceholder' })}
-                                value={recipient.middleName}
-                                onChange={handleMiddleNameChange}
-                            />
-
-                            {errorMessages.middleName && (
-                                <p className="text-destructive text-sm">{errorMessages.middleName}</p>
-                            )}
-
-                            <Input
-                                label={formatMessage({ id: 'person.phone' })}
-                                placeholder={formatMessage({ id: 'person.phonePlaceholder' })}
-                                type="tel"
-                                inputMode="numeric"
-                                pattern="[0-9+() -]*"
-                                value={recipient.phone}
-                                onChange={handlePhoneChange}
-                            />
-
-                            {errorMessages.phone && <p className="text-destructive text-sm">{errorMessages.phone}</p>}
-                        </div>
-                    </div>
-                    <div className="mt-6 flex w-full gap-3">
-                        <Button variant="secondary" size="form" className="hidden flex-1 lg:flex" onClick={handleBack}>
-                            {formatMessage({ id: 'common.back' })}
-                        </Button>
-
-                        <Button variant="primary" size="form" className="flex-1" onClick={handleContinue}>
-                            {formatMessage({ id: 'common.continue' })}
-                        </Button>
-                    </div>
+                    <PersonForm
+                        value={deliveryCalculatorStore.recipient}
+                        onChange={deliveryCalculatorStore.setRecipient}
+                        onBack={handleBack}
+                        onContinue={handleContinue}
+                    />
                 </div>
 
-                <div className="bg-muted hidden self-start rounded-3xl px-10 py-6 lg:-mt-29 lg:block">
-                    <h2 className="text-2xl font-bold">{formatMessage({ id: 'order.summary' })}</h2>
-
-                    <div className="mt-4">
-                        <p className="text-muted-foreground text-sm">{formatMessage({ id: 'deliveryOption.type' })}</p>
-
-                        <p className="mt-1 text-sm">
-                            {selectedDeliveryOption?.name ?? formatMessage({ id: 'common.notSelected' })}
-                        </p>
-                    </div>
-
-                    <div className="mt-4">
-                        <p className="text-muted-foreground text-sm">{formatMessage({ id: 'person.recipient' })}</p>
-
-                        <p className="mt-1 text-sm">
-                            {recipient.lastName || recipient.firstName || recipient.middleName
-                                ? `${recipient.lastName} ${recipient.firstName} ${recipient.middleName}`.trim()
-                                : formatMessage({ id: 'common.fillFields' })}
-                        </p>
-
-                        {recipient.phone && <p className="mt-1 text-sm">{recipient.phone}</p>}
-                    </div>
-                </div>
+                <OrderSummaryCard
+                    title={formatMessage({ id: 'order.summary' })}
+                    rows={summaryRows}
+                    className="hidden lg:flex"
+                />
             </div>
         </div>
     )

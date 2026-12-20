@@ -7,7 +7,6 @@ import { useIntl } from 'react-intl'
 import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
 import { OrderReviewDetails } from '@/components/checkout/OrderReviewDetails'
 import { getOrderSubmitErrorMessage } from '@/components/checkout/orderSubmitErrorMessage'
-import { CHECKOUT_TOTAL_STEPS } from '@/components/checkout/checkoutSteps'
 import { StepProgress } from '@/components/checkout/StepProgress'
 import { useOrderSummaryRows } from '@/components/checkout/useOrderSummaryRows'
 import { Button } from '@/components/ui/button/Button'
@@ -72,10 +71,7 @@ const OrderReviewPage = () => {
                     {formatMessage({ id: 'order.review' })}
                 </h1>
 
-                <StepProgress
-                    label={formatMessage({ id: 'common.step' }, { step: STEP, total: CHECKOUT_TOTAL_STEPS })}
-                    step={STEP}
-                />
+                <StepProgress step={STEP} />
 
                 <OrderReviewDetails
                     title={formatMessage({ id: 'order.summary' })}
