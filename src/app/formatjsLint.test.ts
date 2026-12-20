@@ -16,6 +16,18 @@ const literalReports = async (code: string, filePath = 'src/components/LintSampl
 const component = (jsx: string) => `export const LintSample = () => ${jsx}\n`
 
 describe('formatjs/no-literal-string-in-jsx', () => {
+    it('reports a bare string and a literal aria-label as errors, so the lint run fails', async () => {
+        const [result] = await eslint.lintText(component('<button aria-label="Назад">Далее</button>'), {
+            filePath: 'src/components/LintSample.tsx',
+        })
+        const literalMessages = result.messages.filter(
+            message => message.ruleId === 'formatjs/no-literal-string-in-jsx'
+        )
+
+        expect(literalMessages.map(message => message.severity)).toEqual([2, 2])
+        expect(result.errorCount).toBe(2)
+    })
+
     it.each([
         ['<h1>Заголовок</h1>', 1],
         ['<button aria-label="Назад" />', 1],

@@ -69,7 +69,7 @@ export const messages = {
     'deliveryOption.label': '{name}, {price}, {days}',
     'deliveryOption.selectedLabel': '{name}, {price}, {days}, выбран',
     'deliveryOption.days':
-        '{days, plural, one {# рабочий день} few {# рабочих дня} many {# рабочих дней} other {# рабочих дней}}',
+        '{days, plural, one {# рабочий день} few {# рабочих дня} many {# рабочих дней} other {# рабочего дня}}',
 
     'calculator.title': 'Рассчитать доставку',
     'calculator.from': 'Город отправки',

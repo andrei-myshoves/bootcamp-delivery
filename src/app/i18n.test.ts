@@ -78,7 +78,8 @@ describe('i18n dictionary', () => {
         [24, '24 рабочих дня'],
         [101, '101 рабочий день'],
         [111, '111 рабочих дней'],
-    ])('declines a delivery term of %i days as «%s»', (days, text) => {
+        [1.5, '1,5 рабочего дня'],
+    ])('declines a delivery term of %s days as «%s»', (days, text) => {
         expect(intl.formatMessage({ id: 'deliveryOption.days' }, { days })).toBe(text)
     })
 })

@@ -217,6 +217,13 @@ describe('HomePage', () => {
         expect(calculationRequests(fetchMock)).toHaveLength(0)
     })
 
+    it('describes the banner image with the brand name from the dictionary', () => {
+        stubApi(fetchMock, [])
+        renderPage()
+
+        expect(screen.getByRole('img', { name: 'Delivery' })).toBeInTheDocument()
+    })
+
     it('reports a route without tariffs under the button and stays on the page', async () => {
         const user = userEvent.setup()
         stubApi(fetchMock, [jsonResponse({ success: true, options: [] })])
