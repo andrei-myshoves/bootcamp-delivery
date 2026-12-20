@@ -9,6 +9,7 @@ import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
 
 const envelope: PackageType = { id: 'envelope', name: 'Конверт', length: '42', width: '36', height: '5', weight: '2' }
 const boxM: PackageType = { id: 'box-m', name: 'Короб M', length: '33', width: '25', height: '15', weight: '5' }
+const bag: PackageType = { id: 'bag', name: 'Пакет', length: '40', width: '30', height: '5', weight: '1' }
 const express: DeliveryOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 
 const packageTypesResponse = { success: true, reason: '', packages: [envelope, boxM] }
@@ -50,16 +51,28 @@ describe('DeliveryCalculatorStore.fetchPackageTypes', () => {
         expect(store.packageType).toBeNull()
     })
 
-    it('leaves the package empty when the calculated package is no longer offered', async () => {
-        localStorage.setItem('deliveryOptions', JSON.stringify([express]))
-        localStorage.setItem('calculatedPackageId', 'pallet')
-        const store = new DeliveryCalculatorStore()
-        fetchMock.mockResolvedValueOnce(jsonResponse(packageTypesResponse))
+    it.each([
+        ['is no longer offered', 'pallet', packageTypesResponse],
+        ['is hidden from the package list', 'bag', { ...packageTypesResponse, packages: [envelope, boxM, bag] }],
+    ])(
+        'drops a restored calculation whose package %s, so its tariffs cannot be used',
+        async (_case, packageId, response) => {
+            localStorage.setItem('deliveryOptions', JSON.stringify([express]))
+            localStorage.setItem('selectedDeliveryOption', JSON.stringify(express))
+            localStorage.setItem('calculatedPackageId', packageId)
+            const store = new DeliveryCalculatorStore()
+            fetchMock.mockResolvedValueOnce(jsonResponse(response))
 
-        await store.fetchPackageTypes()
+            await store.fetchPackageTypes()
 
-        expect(store.packageType).toBeNull()
-    })
+            expect(store.packageType).toBeNull()
+            expect(store.deliveryOptions).toEqual([])
+            expect(store.selectedDeliveryOption).toBeNull()
+            expect(store.calculatedPackageId).toBeNull()
+            expect(localStorage.getItem('deliveryOptions')).toBeNull()
+            expect(localStorage.getItem('calculatedPackageId')).toBeNull()
+        }
+    )
 
     it('does not bring back a package saved without the tariffs calculated for it', async () => {
         localStorage.setItem('calculatedPackageId', 'box-m')

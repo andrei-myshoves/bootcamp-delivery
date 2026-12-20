@@ -8,10 +8,15 @@ const envelope = { id: 'envelope', name: 'Конверт', length: '42', width: 
 
 const createdOrder = { success: true, order: { _id: '6745f0c2a1b3c4d5e6f70812' } }
 
+const moscow = { id: '1', name: 'Москва', latitude: 55.7558, longitude: 37.6173 }
+const stPetersburg = { id: '2', name: 'Санкт-Петербург', latitude: 59.9343, longitude: 30.3351 }
+
 /** Fills the draft through the same actions the checkout steps use; the tariffs come from a real calculation call. */
 const fillDraft = async (store: DeliveryCalculatorStore, fetchMock: ReturnType<typeof vi.fn<typeof fetch>>) => {
-    store.selectFromCity({ id: '1', name: 'Москва', latitude: 55.7558, longitude: 37.6173 })
-    store.selectToCity({ id: '2', name: 'Санкт-Петербург', latitude: 59.9343, longitude: 30.3351 })
+    fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, points: [moscow, stPetersburg] }))
+    await store.fetchCities()
+    store.selectFromCity(moscow)
+    store.selectToCity(stPetersburg)
     store.selectPackageType(envelope)
     fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, options: [expressOption] }))
     await store.calculateDelivery()

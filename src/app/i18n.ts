@@ -91,6 +91,8 @@ export const messages = {
     'calculator.rejected': 'Не удалось рассчитать доставку: {reason}',
     'calculator.rejectedWithoutReason': 'Не удалось рассчитать доставку. Проверьте параметры и попробуйте ещё раз',
     'calculator.serverError': 'Не удалось рассчитать доставку. Попробуйте ещё раз',
+    'calculator.packageRequired': 'Выберите размер посылки, чтобы рассчитать доставку',
+    'calculator.noOptions': 'Для этого маршрута нет доступных тарифов. Выберите другие города или размер посылки',
 
     'promo.freeDelivery': 'Бесплатная доставка',
     'promo.inviteFriend': 'за приведенного друга',

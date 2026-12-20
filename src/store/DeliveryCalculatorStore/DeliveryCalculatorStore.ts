@@ -4,7 +4,7 @@ import { apiClientV1 } from '@/shared/api/ky/instance'
 
 import { createOrderDto } from './createOrderDto'
 import { getBrowserStorage, readDraft, toStoredValues, writeDraftChanges } from './storedDraft'
-import { getBackendReason, type OrderSubmitError, type RequestError, toRequestError } from './requestError'
+import { type CalculationError, getBackendReason, type OrderSubmitError, toRequestError } from './requestError'
 import {
     type AddressData,
     type DeliveryCalculationRequest,
@@ -89,7 +89,7 @@ export class DeliveryCalculatorStore {
      */
     private calculationVersion = 0
     /** Why the last calculation failed; null while none failed or after the inputs changed. */
-    calculationError: RequestError | null = null
+    calculationError: CalculationError | null = null
     recipient: RecipientData = EMPTY_PERSON
     sender: RecipientData = EMPTY_PERSON
     pickupAddress: AddressData = EMPTY_ADDRESS
@@ -167,6 +167,13 @@ export class DeliveryCalculatorStore {
         return this.preparePopularCities(['Новосибирск', 'Томск', 'Москва'])
     }
 
+    get confirmedRoute(): { from: DeliveryPoint; to: DeliveryPoint } | null {
+        const from = this.cities.find(({ id }) => id === this.fromCity.id)
+        const to = this.cities.find(({ id }) => id === this.toCity.id)
+
+        return from && to ? { from, to } : null
+    }
+
     get visiblePackages() {
         return this.packageTypes.filter(packageType => packageType.id !== 'bag' && packageType.id !== 'pallet')
     }
@@ -239,7 +246,19 @@ export class DeliveryCalculatorStore {
      * Without a package, or while a calculation is in flight, nothing is sent and the result is false.
      */
     calculateDelivery = async (): Promise<boolean> => {
-        if (!this.packageType || this.isCalculating) {
+        if (this.isCalculating) {
+            return false
+        }
+
+        if (!this.packageType) {
+            this.calculationError = { kind: 'missingPackage' }
+
+            return false
+        }
+
+        const route = this.confirmedRoute
+
+        if (!route) {
             return false
         }
 
@@ -260,12 +279,12 @@ export class DeliveryCalculatorStore {
                 weight: Number(this.packageType.weight),
             },
             senderPoint: {
-                latitude: this.fromCity.latitude,
-                longitude: this.fromCity.longitude,
+                latitude: route.from.latitude,
+                longitude: route.from.longitude,
             },
             receiverPoint: {
-                latitude: this.toCity.latitude,
-                longitude: this.toCity.longitude,
+                latitude: route.to.latitude,
+                longitude: route.to.longitude,
             },
         }
 
@@ -291,6 +310,14 @@ export class DeliveryCalculatorStore {
             if (!Array.isArray(response.options)) {
                 runInAction(() => {
                     this.calculationError = { kind: 'server' }
+                })
+
+                return false
+            }
+
+            if (response.options.length === 0) {
+                runInAction(() => {
+                    this.calculationError = { kind: 'noOptions' }
                 })
 
                 return false
@@ -468,8 +495,16 @@ export class DeliveryCalculatorStore {
 
             // After a reload the cities and tariffs are restored from localStorage: show the package they were
             // calculated for too, instead of «Выберите размер» next to a calculation that has one.
-            if (!this.packageType && this.calculatedPackageId) {
-                this.packageType = response.packages.find(({ id }) => id === this.calculatedPackageId) ?? null
+            const calculatedPackage = this.visiblePackages.find(({ id }) => id === this.calculatedPackageId)
+
+            if (this.calculatedPackageId && !calculatedPackage) {
+                this.resetCalculation()
+            } else if (!this.packageType && calculatedPackage) {
+                this.packageType = calculatedPackage
+
+                if (this.calculationError?.kind === 'missingPackage') {
+                    this.calculationError = null
+                }
             }
         })
     }

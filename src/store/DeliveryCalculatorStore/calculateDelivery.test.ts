@@ -11,6 +11,9 @@ const envelope: PackageType = { id: 'envelope', name: 'Конверт', length: 
 const boxM: PackageType = { id: 'box-m', name: 'Короб M', length: '33', width: '25', height: '15', weight: '5' }
 const tomsk = { id: '5', name: 'Томск', latitude: 56.4847, longitude: 84.9482 }
 const novosibirsk = { id: '3', name: 'Новосибирск', latitude: 55.0084, longitude: 82.9357 }
+const moscow = { id: '1', name: 'Москва', latitude: 55.7558, longitude: 37.6173 }
+const stPetersburg = { id: '2', name: 'Санкт-Петербург', latitude: 59.9343, longitude: 30.3351 }
+const points = [moscow, stPetersburg, novosibirsk, tomsk]
 const options: DeliveryOption[] = [
     { id: 'default', price: 63389, days: 8, name: 'Стандартная доставка', type: 'default' },
     { id: 'express', price: 126778, days: 4, name: 'Экспресс-доставка', type: 'express' },
@@ -20,24 +23,72 @@ describe('DeliveryCalculatorStore.calculateDelivery', () => {
     const fetchMock = vi.fn<typeof fetch>()
     let store: DeliveryCalculatorStore
 
-    beforeEach(() => {
+    beforeEach(async () => {
         localStorage.clear()
         fetchMock.mockReset()
         vi.stubGlobal('fetch', fetchMock)
         vi.stubGlobal('Request', BrowserLikeRequest)
 
         store = new DeliveryCalculatorStore()
+        fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, points }))
+        await store.fetchCities()
+        fetchMock.mockReset()
     })
 
     afterEach(() => {
         vi.unstubAllGlobals()
     })
 
-    it('sends nothing and reports no result without a package', async () => {
+    it('sends nothing without a package and reports that the package is not chosen', async () => {
         await expect(store.calculateDelivery()).resolves.toBe(false)
 
         expect(fetchMock).not.toHaveBeenCalled()
+        expect(store.calculationError).toEqual({ kind: 'missingPackage' })
+    })
+
+    it('forgets that the package was missing once a package is chosen', async () => {
+        await store.calculateDelivery()
+
+        store.selectPackageType(envelope)
+
         expect(store.calculationError).toBeNull()
+    })
+
+    it('sends nothing while the cities are not confirmed by the loaded list', async () => {
+        const unconfirmed = new DeliveryCalculatorStore()
+        unconfirmed.selectPackageType(envelope)
+
+        await expect(unconfirmed.calculateDelivery()).resolves.toBe(false)
+        expect(fetchMock).not.toHaveBeenCalled()
+
+        unconfirmed.selectToCity({ id: '99', name: 'Неизвестный город', latitude: 1, longitude: 1 })
+        fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, points }))
+        await unconfirmed.fetchCities()
+        fetchMock.mockReset()
+
+        await expect(unconfirmed.calculateDelivery()).resolves.toBe(false)
+
+        expect(fetchMock).not.toHaveBeenCalled()
+        expect(unconfirmed.calculationError).toBeNull()
+    })
+
+    it('sends the coordinates of the loaded points, not those kept with the chosen city', async () => {
+        store.selectFromCity({ ...tomsk, latitude: 0, longitude: 0 })
+        store.selectToCity({ ...novosibirsk, latitude: 0, longitude: 0 })
+        store.selectPackageType(envelope)
+        let body: unknown = null
+        fetchMock.mockImplementationOnce(async input => {
+            body = JSON.parse(await new Request(input).clone().text())
+
+            return jsonResponse({ success: true, options })
+        })
+
+        await store.calculateDelivery()
+
+        expect(body).toMatchObject({
+            senderPoint: { latitude: tomsk.latitude, longitude: tomsk.longitude },
+            receiverPoint: { latitude: novosibirsk.latitude, longitude: novosibirsk.longitude },
+        })
     })
 
     it('reports a successful calculation and keeps its tariffs', async () => {
@@ -102,9 +153,13 @@ describe('DeliveryCalculatorStore.calculateDelivery', () => {
         expect(store.calculationError).toEqual({ kind: 'rejected', reason: 'Город недоступен' })
     })
 
-    it('treats a successful response without tariffs as a server error', async () => {
+    it.each([
+        ['without a tariff list', { success: true }],
+        ['with a null tariff list', { success: true, options: null }],
+        ['with tariffs that are not a list', { success: true, options: { id: 'express' } }],
+    ])('treats a successful response %s as a server error', async (_case, body) => {
         store.selectPackageType(envelope)
-        fetchMock.mockResolvedValue(jsonResponse({ success: true }))
+        fetchMock.mockResolvedValue(jsonResponse(body))
 
         await expect(store.calculateDelivery()).resolves.toBe(false)
 
@@ -177,7 +232,6 @@ describe('DeliveryCalculatorStore.calculateDelivery', () => {
     })
 
     describe('keeps the tariffs matching the current route and package', () => {
-        const stPetersburg = { id: '2', name: 'Санкт-Петербург', latitude: 59.9343, longitude: 30.3351 }
         const otherOptions: DeliveryOption[] = [
             { id: 'default-2', price: 288816, days: 5, name: 'Стандартная доставка', type: 'default' },
         ]
@@ -252,6 +306,80 @@ describe('DeliveryCalculatorStore.calculateDelivery', () => {
             await expect(store.calculateDelivery()).resolves.toBe(true)
             expect(store.deliveryOptions).toEqual(otherOptions)
             expect(store.calculatedPackageId).toBe('envelope')
+        })
+
+        it.each([
+            ['a lost connection', () => fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')), 'network'],
+            ['a server error', () => fetchMock.mockResolvedValueOnce(jsonResponse({}, 500)), 'server'],
+            [
+                'a rejection',
+                () => fetchMock.mockResolvedValueOnce(jsonResponse({ success: false, reason: 'Город недоступен' })),
+                'rejected',
+            ],
+        ])('leaves no earlier tariffs or choice after %s, also after a reload', async (_case, fail, kind) => {
+            await calculateAndChoose()
+            fail()
+
+            await expect(store.calculateDelivery()).resolves.toBe(false)
+
+            expectNoTariffs()
+            expect(store.calculationError?.kind).toBe(kind)
+
+            const reloaded = new DeliveryCalculatorStore()
+
+            expect(reloaded.deliveryOptions).toEqual([])
+            expect(reloaded.selectedDeliveryOption).toBeNull()
+        })
+
+        it('reports an empty tariff list as no tariffs for the route and keeps nothing from before', async () => {
+            await calculateAndChoose()
+            fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, options: [] }))
+
+            await expect(store.calculateDelivery()).resolves.toBe(false)
+
+            expectNoTariffs()
+            expect(store.calculationError).toEqual({ kind: 'noOptions' })
+        })
+
+        it('keeps the restored result when a calculation is started after a reload before the package is shown', async () => {
+            await calculateAndChoose()
+            const reloaded = new DeliveryCalculatorStore()
+            fetchMock.mockReset()
+            fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, points }))
+            await reloaded.fetchCities()
+            fetchMock.mockReset()
+
+            await expect(reloaded.calculateDelivery()).resolves.toBe(false)
+
+            expect(fetchMock).not.toHaveBeenCalled()
+            expect(reloaded.packageType).toBeNull()
+            expect(reloaded.calculationError).toEqual({ kind: 'missingPackage' })
+            expect(reloaded.deliveryOptions).toEqual(options)
+            expect(reloaded.selectedDeliveryOption).toEqual(options[0])
+            expect(reloaded.calculatedPackageId).toBe('envelope')
+            expect(localStorage.getItem('deliveryOptions')).toBe(JSON.stringify(options))
+
+            fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, reason: '', packages: [envelope, boxM] }))
+            await reloaded.fetchPackageTypes()
+
+            expect(reloaded.packageType).toEqual(envelope)
+            expect(reloaded.calculationError).toBeNull()
+            expect(reloaded.deliveryOptions).toEqual(options)
+            expect(reloaded.selectedDeliveryOption).toEqual(options[0])
+        })
+
+        it('asks to choose the tariff again after a successful recalculation for a new package', async () => {
+            await calculateAndChoose()
+            store.selectPackageType(boxM)
+            fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, options: otherOptions }))
+
+            await expect(store.calculateDelivery()).resolves.toBe(true)
+
+            expect(store.deliveryOptions).toEqual(otherOptions)
+            expect(store.selectedDeliveryOption).toBeNull()
+            expect(store.calculatedPackageId).toBe('box-m')
+            expect(store.calculationError).toBeNull()
+            expect(localStorage.getItem('selectedDeliveryOption')).toBeNull()
         })
 
         it('ignores a response that arrives after the route changed', async () => {
