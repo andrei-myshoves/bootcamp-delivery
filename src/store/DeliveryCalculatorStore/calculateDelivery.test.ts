@@ -153,9 +153,13 @@ describe('DeliveryCalculatorStore.calculateDelivery', () => {
         expect(store.calculationError).toEqual({ kind: 'rejected', reason: 'Город недоступен' })
     })
 
-    it('treats a successful response without a tariff list as a server error', async () => {
+    it.each([
+        ['without a tariff list', { success: true }],
+        ['with a null tariff list', { success: true, options: null }],
+        ['with tariffs that are not a list', { success: true, options: { id: 'express' } }],
+    ])('treats a successful response %s as a server error', async (_case, body) => {
         store.selectPackageType(envelope)
-        fetchMock.mockResolvedValue(jsonResponse({ success: true }))
+        fetchMock.mockResolvedValue(jsonResponse(body))
 
         await expect(store.calculateDelivery()).resolves.toBe(false)
 
