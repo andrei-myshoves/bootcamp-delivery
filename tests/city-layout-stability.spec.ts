@@ -10,6 +10,8 @@ const points = {
     ],
 }
 
+const cityNames = points.points.map(({ name }) => name).join(' ')
+
 const viewports = [
     { width: 1440, height: 900 },
     { width: 390, height: 844 },
@@ -61,6 +63,14 @@ const holdCities = async (page: Page) => {
     return release
 }
 
+const loadWebFont = (page: Page, text: string) =>
+    page.evaluate(async sample => {
+        const loaded = await document.fonts.load(`16px ${getComputedStyle(document.body).fontFamily}`, sample)
+        await document.fonts.ready
+
+        return loaded.length
+    }, text)
+
 const visible = (page: Page, testId: string) => page.locator(`[data-testid="${testId}"]:visible`)
 
 const top = async (locator: Locator) => {
@@ -84,6 +94,7 @@ for (const viewport of viewports) {
             const fromTrigger = visible(page, 'city-select-trigger').first()
             const toTrigger = visible(page, 'city-select-trigger').nth(1)
             await expect(fromTrigger).toBeVisible()
+            expect(await loadWebFont(page, cityNames), 'web font faces loaded').toBeGreaterThan(0)
             const calculate = page.getByRole('button', { name: 'Рассчитать' }).locator('visible=true')
             const toBefore = await top(toTrigger)
             const calculateBefore = await top(calculate)
@@ -161,6 +172,7 @@ test.describe('City block layout edge cases', () => {
         await expect(page).toHaveURL('/')
         await expect(popular).toBeVisible()
         await expect(page.locator('[aria-hidden="true"].invisible')).toHaveCount(0)
+        expect(await loadWebFont(page, cityNames), 'web font faces loaded').toBeGreaterThan(0)
         const toTrigger = visible(page, 'city-select-trigger').nth(1)
         const toBefore = await top(toTrigger)
         const shiftsBefore = (await layoutShifts(page)).length
