@@ -22,7 +22,7 @@ import { useIntl } from 'react-intl'
 import { useNavigate } from '@tanstack/react-router'
 import { useStore } from '@/hooks/useStore'
 import { observer } from 'mobx-react-lite'
-import type { RequestError } from '@/store/DeliveryCalculatorStore/requestError'
+import type { CalculationError } from '@/store/DeliveryCalculatorStore/requestError'
 
 const packageImages = {
     envelope: Envelope,
@@ -34,8 +34,12 @@ const packageImages = {
 }
 
 /** Text shown under «Рассчитать» when the delivery calculation failed. */
-function getCalculationErrorMessage(error: RequestError, formatMessage: IntlShape['formatMessage']): string {
+function getCalculationErrorMessage(error: CalculationError, formatMessage: IntlShape['formatMessage']): string {
     switch (error.kind) {
+        case 'missingPackage':
+            return formatMessage({ id: 'calculator.packageRequired' })
+        case 'noOptions':
+            return formatMessage({ id: 'calculator.noOptions' })
         case 'rejected':
             return error.reason
                 ? formatMessage({ id: 'calculator.rejected' }, { reason: error.reason })
@@ -51,9 +55,9 @@ const HomePage = () => {
     const { deliveryCalculatorStore } = useStore()
     const { formatMessage } = useIntl()
     const navigate = useNavigate()
-    const { packageType, isCalculating, calculationError } = deliveryCalculatorStore
+    const { packageType, confirmedRoute, isCalculating, calculationError } = deliveryCalculatorStore
     // A package size is required: without it there is nothing to calculate, so the action is unavailable.
-    const isCalculateDisabled = !packageType || isCalculating
+    const isCalculateDisabled = !packageType || !confirmedRoute || isCalculating
     const calculationErrorMessage = calculationError && getCalculationErrorMessage(calculationError, formatMessage)
 
     const handleCalculate = async () => {

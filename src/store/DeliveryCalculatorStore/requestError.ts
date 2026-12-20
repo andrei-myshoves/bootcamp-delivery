@@ -16,6 +16,8 @@ export type OrderSubmitError =
     /** The draft lacks required values; no request was sent. */
     { kind: 'missingData'; fields: OrderDraftField[] } | RequestError
 
+export type CalculationError = { kind: 'missingPackage' } | { kind: 'noOptions' } | RequestError
+
 const HTTP_SERVER_ERROR_MIN_STATUS = 500
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null

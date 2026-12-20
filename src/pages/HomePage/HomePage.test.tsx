@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -38,11 +38,15 @@ const calculated = {
 }
 
 /** Answers the reference data requests; the calculation answers with `calculation`, one call each. */
-const stubApi = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>, calculation: Response[]) => {
+const stubApi = (
+    fetchMock: ReturnType<typeof vi.fn<typeof fetch>>,
+    calculation: Response[],
+    loadedPoints: typeof points = points
+) => {
     fetchMock.mockImplementation(async input => {
         const { pathname } = new URL(new Request(input).url)
 
-        if (pathname.endsWith('/delivery/points')) return jsonResponse(points)
+        if (pathname.endsWith('/delivery/points')) return jsonResponse(loadedPoints)
         if (pathname.endsWith('/delivery/package/types')) return jsonResponse(packageTypes)
 
         const response = calculation.shift()
@@ -111,6 +115,48 @@ describe('HomePage', () => {
         for (const button of screen.getAllByRole('button', { name: 'Рассчитать' })) {
             expect(button).toBeEnabled()
         }
+    })
+
+    it('keeps «Рассчитать» disabled while a chosen city is not among the cities loaded from the backend', async () => {
+        const user = userEvent.setup()
+        stubApi(fetchMock, [], { success: true, points: points.points.slice(0, 1) })
+        const { store } = renderPage()
+
+        await waitFor(() => expect(store.deliveryCalculatorStore.isLoadingCities).toBe(false))
+        await selectPackage(user, /Конверт/)
+
+        for (const button of screen.getAllByRole('button', { name: 'Рассчитать' })) {
+            expect(button).toBeDisabled()
+        }
+
+        expect(calculationRequests(fetchMock)).toHaveLength(0)
+    })
+
+    it('reports a route without tariffs under the button and stays on the page', async () => {
+        const user = userEvent.setup()
+        stubApi(fetchMock, [jsonResponse({ success: true, options: [] })])
+        renderPage()
+
+        await selectPackage(user, /Конверт/)
+        await user.click(calculatorOf().getByRole('button', { name: 'Рассчитать' }))
+
+        expect(await calculatorOf().findByRole('alert')).toHaveTextContent(
+            'Для этого маршрута нет доступных тарифов. Выберите другие города или размер посылки'
+        )
+        expect(router.navigate).not.toHaveBeenCalled()
+    })
+
+    it('asks to choose the package size when a calculation is started without it', async () => {
+        stubApi(fetchMock, [])
+        const { store } = renderPage()
+
+        await act(() => store.deliveryCalculatorStore.calculateDelivery())
+
+        expect(calculatorOf().getByRole('alert')).toHaveTextContent(
+            'Выберите размер посылки, чтобы рассчитать доставку'
+        )
+        expect(calculationRequests(fetchMock)).toHaveLength(0)
+        expect(router.navigate).not.toHaveBeenCalled()
     })
 
     it('does not move on without a package even when tariffs of an earlier calculation are stored', async () => {
