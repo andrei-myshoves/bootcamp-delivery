@@ -6,8 +6,6 @@ import { CitySelectTrigger } from './CitySelectTrigger'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/utils'
 
-const POPULAR_CITY_CLASS = 'text-muted-foreground bg-transparent px-0 text-base underline'
-
 interface CitySelectSheetProps {
     sheetTitle: string
     placeholder: string
@@ -48,7 +46,7 @@ export function CitySelectSheet({
                                 key={city.id}
                                 variant="wrapper"
                                 onClick={() => handleSelect(city)}
-                                className={POPULAR_CITY_CLASS}
+                                className="text-muted-foreground bg-transparent px-0 text-base underline"
                             >
                                 {name}
                             </Button>
@@ -56,7 +54,11 @@ export function CitySelectSheet({
                             <span
                                 key={name}
                                 aria-hidden
-                                className={cn(buttonVariants({ variant: 'wrapper' }), POPULAR_CITY_CLASS, 'invisible')}
+                                className={cn(
+                                    buttonVariants({ variant: 'wrapper' }),
+                                    'text-muted-foreground bg-transparent px-0 text-base underline',
+                                    'invisible'
+                                )}
                             >
                                 {name}
                             </span>
