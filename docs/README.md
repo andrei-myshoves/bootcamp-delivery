@@ -12,15 +12,19 @@
 
 ### State Management
 
-- Wouter
+- MobX
+
+### Routing
+
+- TanStack Router
 
 ### HTTP Client
 
-- Ky
+- ky — `apiClientV1` and `authorizedApiClientV1` in `src/shared/api/ky/instance.ts`
 
-### Internationalization:
+### Internationalization
 
-- react-intl (FormatJS)
+- react-intl (FormatJS), dictionary in `src/app/i18n.ts`
 
 ### UI
 
@@ -36,8 +40,9 @@
 
 ### Testing
 
-- Vitest
-- Storybook
+- Vitest + React Testing Library — unit and component tests
+- Playwright — e2e tests in `tests/`
+- Storybook — screenshot tests in Docker, see the [root README](../README.md)
 
 ### CI/CD
 
@@ -111,10 +116,28 @@ Run formatting check:
 npm run format:check
 ```
 
-Run tests:
+Run unit and component tests (Vitest in watch mode):
 
 ```bash
 npm run test
+```
+
+Run them once:
+
+```bash
+npm run test -- --run
+```
+
+Run e2e tests (Playwright):
+
+```bash
+npm run test:e2e
+```
+
+Run screenshot tests in Docker (see the [root README](../README.md)):
+
+```bash
+npm run test:visual
 ```
 
 Start Storybook:
@@ -163,15 +186,23 @@ Deployment is performed automatically using GitHub Actions.
 
 ---
 
-## Planned Features
+## Features
+
+### Implemented
 
 - Delivery cost calculation
 - Package size selection
 - Shipping method selection
 - Multi-step order form
-- Parcel tracking
+- Payment and order creation
+- Sign-in with a one-time code
 - User profile
-- Multi-language support
+
+### Not yet implemented
+
+- Parcel tracking
+- Order history, order details and cancellation
+- Multi-language support (only the `ru` locale exists)
 
 ---
 
