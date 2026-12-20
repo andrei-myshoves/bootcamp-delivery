@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -119,5 +119,60 @@ describe('AddressForm', () => {
 
         expect(onLeaveAtDoorChange).toHaveBeenCalledWith(true)
         expect(checkbox).toBeChecked()
+    })
+
+    it('is a real form: «Продолжить» submits it and «Назад» does not', async () => {
+        const user = userEvent.setup()
+        const { onContinue, onBack } = renderForm()
+        const continueButton = screen.getByRole('button', { name: 'Продолжить' })
+        const backButton = screen.getByRole('button', { name: 'Назад' })
+
+        expect(continueButton.closest('form')).toBeInstanceOf(HTMLFormElement)
+        expect(continueButton).toHaveAttribute('type', 'submit')
+        expect(backButton).toHaveAttribute('type', 'button')
+
+        await user.click(backButton)
+
+        expect(onBack).toHaveBeenCalledOnce()
+        expect(screen.queryByText('Заполните улицу')).not.toBeInTheDocument()
+        expect(onContinue).not.toHaveBeenCalled()
+    })
+
+    it('submits with Enter in a field and continues only with a valid address', async () => {
+        const user = userEvent.setup()
+        const { onContinue } = renderForm({ initial: { ...VALID_ADDRESS, apartment: '' } })
+
+        await user.type(screen.getByLabelText('Улица'), '{Enter}')
+
+        expect(screen.getByText('Заполните квартиру')).toBeInTheDocument()
+        expect(onContinue).not.toHaveBeenCalled()
+
+        await user.type(screen.getByLabelText('Квартира'), '17{Enter}')
+
+        expect(onContinue).toHaveBeenCalledOnce()
+    })
+
+    it('does not submit the form when «leave at the door» is toggled', async () => {
+        const user = userEvent.setup()
+        const { onContinue, onLeaveAtDoorChange } = renderForm({ withLeaveAtDoor: true })
+
+        await user.click(screen.getByRole('checkbox', { name: 'Оставить заказ у двери' }))
+
+        expect(onLeaveAtDoorChange).toHaveBeenCalledWith(true)
+        expect(onContinue).not.toHaveBeenCalled()
+        expect(screen.queryByText('Заполните улицу')).not.toBeInTheDocument()
+    })
+
+    it('keeps the browser from submitting the form itself', () => {
+        const { onContinue } = renderForm({ initial: VALID_ADDRESS })
+        const form = screen.getByRole('button', { name: 'Продолжить' }).closest('form')
+
+        if (!form) throw new Error('The form is not rendered')
+
+        const submit = createEvent.submit(form)
+        fireEvent(form, submit)
+
+        expect(submit.defaultPrevented).toBe(true)
+        expect(onContinue).toHaveBeenCalledOnce()
     })
 })

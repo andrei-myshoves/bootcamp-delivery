@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -105,5 +105,50 @@ describe('PersonForm', () => {
         expect(onContinue).toHaveBeenCalledOnce()
         expect(onBack).toHaveBeenCalledOnce()
         expect(screen.queryByText('Заполните фамилию')).not.toBeInTheDocument()
+    })
+
+    it('is a real form: «Продолжить» submits it and «Назад» does not', async () => {
+        const user = userEvent.setup()
+        const { onContinue, onBack } = renderForm()
+        const continueButton = screen.getByRole('button', { name: 'Продолжить' })
+        const backButton = screen.getByRole('button', { name: 'Назад' })
+
+        expect(continueButton.closest('form')).toBeInstanceOf(HTMLFormElement)
+        expect(continueButton).toHaveAttribute('type', 'submit')
+        expect(backButton).toHaveAttribute('type', 'button')
+
+        await user.click(backButton)
+
+        expect(onBack).toHaveBeenCalledOnce()
+        expect(screen.queryByText('Заполните фамилию')).not.toBeInTheDocument()
+        expect(onContinue).not.toHaveBeenCalled()
+    })
+
+    it('submits with Enter in a field and continues only with a valid person', async () => {
+        const user = userEvent.setup()
+        const { onContinue } = renderForm()
+
+        await user.type(screen.getByLabelText('Фамилия'), 'Климов{Enter}')
+
+        expect(screen.getByText('Заполните имя')).toBeInTheDocument()
+        expect(onContinue).not.toHaveBeenCalled()
+
+        await user.type(screen.getByLabelText('Имя'), 'Алексей')
+        await user.type(screen.getByLabelText('Телефон'), '+7 999 999 99 99{Enter}')
+
+        expect(onContinue).toHaveBeenCalledOnce()
+    })
+
+    it('keeps the browser from submitting the form itself', () => {
+        const { onContinue } = renderForm(VALID_PERSON)
+        const form = screen.getByRole('button', { name: 'Продолжить' }).closest('form')
+
+        if (!form) throw new Error('The form is not rendered')
+
+        const submit = createEvent.submit(form)
+        fireEvent(form, submit)
+
+        expect(submit.defaultPrevented).toBe(true)
+        expect(onContinue).toHaveBeenCalledOnce()
     })
 })

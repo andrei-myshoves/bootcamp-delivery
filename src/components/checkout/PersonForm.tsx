@@ -1,4 +1,4 @@
-import { type ChangeEvent, type InputHTMLAttributes, useId } from 'react'
+import { type ChangeEvent, type FormEvent, type InputHTMLAttributes, useId } from 'react'
 import { useIntl } from 'react-intl'
 
 import type { MessageId } from '@/app/i18n'
@@ -56,7 +56,8 @@ export function PersonForm({ value, onChange, onBack, onContinue }: PersonFormPr
         revalidateField(field, updated)
     }
 
-    const handleContinue = () => {
+    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
         validateAll(value)
 
         if (isPersonValid(value)) {
@@ -65,7 +66,7 @@ export function PersonForm({ value, onChange, onBack, onContinue }: PersonFormPr
     }
 
     return (
-        <>
+        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4 lg:gap-6">
             <div className="flex flex-col gap-4 lg:max-w-85.5 lg:gap-6">
                 {PERSON_FIELDS.map(({ name, label, placeholder, inputProps }) => {
                     const fieldId = `${fieldIdPrefix}-${name}`
@@ -95,14 +96,20 @@ export function PersonForm({ value, onChange, onBack, onContinue }: PersonFormPr
             </div>
 
             <div className="mt-4 flex w-full gap-4 lg:mt-0">
-                <Button variant="secondary" size="large" className="hidden flex-1 lg:flex" onClick={onBack}>
+                <Button
+                    type="button"
+                    variant="secondary"
+                    size="large"
+                    className="hidden flex-1 lg:flex"
+                    onClick={onBack}
+                >
                     {formatMessage({ id: 'common.back' })}
                 </Button>
 
-                <Button size="large" className="flex-1" onClick={handleContinue}>
+                <Button type="submit" size="large" className="flex-1">
                     {formatMessage({ id: 'common.continue' })}
                 </Button>
             </div>
-        </>
+        </form>
     )
 }

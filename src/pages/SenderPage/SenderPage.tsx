@@ -17,7 +17,8 @@ const SenderPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
     const { formatMessage } = useIntl()
-    const summaryRows = useOrderSummaryRows().slice(0, STEP)
+    const orderSummaryRows = useOrderSummaryRows()
+    const summaryRows = orderSummaryRows.slice(0, STEP)
 
     const handleBack = () => {
         void navigate({ to: '/recipient' })

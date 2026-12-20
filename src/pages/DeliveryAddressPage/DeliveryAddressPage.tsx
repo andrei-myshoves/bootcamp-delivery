@@ -17,14 +17,14 @@ const DeliveryAddressPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
     const { formatMessage } = useIntl()
-    const baseSummaryRows = useOrderSummaryRows()
+    const orderSummaryRows = useOrderSummaryRows()
     const { leaveAtDoor } = deliveryCalculatorStore
     const summaryRows: OrderSummaryRow[] = leaveAtDoor
         ? [
-              ...baseSummaryRows,
+              ...orderSummaryRows,
               { label: formatMessage({ id: 'address.note' }), value: formatMessage({ id: 'address.leaveAtDoor' }) },
           ]
-        : baseSummaryRows
+        : orderSummaryRows
 
     const handleBack = () => {
         void navigate({ to: '/pickup-address' })
