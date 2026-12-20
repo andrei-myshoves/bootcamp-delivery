@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { type ChangeEvent, type FormEvent, useId, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { Logo } from '@/components/layout/header/Logo'
 import { Button } from '@/components/ui/button/Button'
@@ -9,16 +9,17 @@ import { Input } from '@/components/ui/input/Input'
 import { useStore } from '@/hooks/useStore'
 import { getPhoneRule, toApiPhone } from '@/shared/lib/phone-mask'
 import type { RequestError } from '@/store/DeliveryCalculatorStore/requestError'
+import type { MessageId } from '@/app/i18n'
 
-const REQUEST_ERROR_KEYS: Record<RequestError['kind'], string> = {
-    rejected: 'auth.errors.rejected',
-    server: 'auth.errors.server',
-    network: 'auth.errors.network',
+const REQUEST_ERROR_KEYS: Record<RequestError['kind'], MessageId> = {
+    rejected: 'auth.codeRejected',
+    server: 'auth.codeServerError',
+    network: 'common.networkError',
 }
 
-const getPhoneErrorKey = (phone: string): string | null => {
+const getPhoneErrorKey = (phone: string): MessageId | null => {
     if (!/\d/.test(phone)) {
-        return 'auth.fillPhone'
+        return 'person.fillPhone'
     }
 
     return toApiPhone(phone) ? null : 'auth.invalidPhone'
@@ -27,7 +28,7 @@ const getPhoneErrorKey = (phone: string): string | null => {
 const SignInPage = observer(function SignInPage() {
     const { authStore } = useStore()
     const navigate = useNavigate()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
     const phoneId = useId()
     const phoneErrorId = `${phoneId}-error`
 
@@ -60,17 +61,17 @@ const SignInPage = observer(function SignInPage() {
             </div>
 
             <form noValidate onSubmit={handleSubmit} className="flex w-full flex-col gap-6 lg:w-70 lg:gap-4">
-                <h1 className="text-2xl leading-8 font-bold lg:text-center">{t('auth.title')}</h1>
+                <h1 className="text-2xl leading-8 font-bold lg:text-center">{formatMessage({ id: 'auth.title' })}</h1>
 
                 <div className="flex flex-col gap-10 lg:gap-6">
                     <div className="flex flex-col gap-6 lg:gap-4">
-                        <p className="text-base leading-6 font-medium">{t('auth.description')}</p>
+                        <p className="text-base leading-6 font-medium">{formatMessage({ id: 'auth.description' })}</p>
 
                         <div className="flex flex-col gap-1">
                             <Input
                                 id={phoneId}
-                                label={t('auth.phone')}
-                                placeholder={t('auth.phonePlaceholder')}
+                                label={formatMessage({ id: 'person.phone' })}
+                                placeholder={formatMessage({ id: 'person.phonePlaceholder' })}
                                 type="tel"
                                 inputMode="tel"
                                 autoComplete="tel"
@@ -82,7 +83,7 @@ const SignInPage = observer(function SignInPage() {
 
                             {phoneErrorKey && (
                                 <p id={phoneErrorId} className="text-destructive text-sm">
-                                    {t(phoneErrorKey, getPhoneRule(phone))}
+                                    {formatMessage({ id: phoneErrorKey }, getPhoneRule(phone))}
                                 </p>
                             )}
                         </div>
@@ -91,18 +92,18 @@ const SignInPage = observer(function SignInPage() {
                     <div className="flex flex-col gap-4">
                         <Button type="submit" size="large" disabled={isRequestingOtp} aria-busy={isRequestingOtp}>
                             {isRequestingOtp ? (
-                                t('auth.sending')
+                                formatMessage({ id: 'auth.sending' })
                             ) : (
                                 <>
-                                    <span className="lg:hidden">{t('auth.continue')}</span>
-                                    <span className="hidden lg:inline">{t('auth.signIn')}</span>
+                                    <span className="lg:hidden">{formatMessage({ id: 'common.continue' })}</span>
+                                    <span className="hidden lg:inline">{formatMessage({ id: 'auth.signIn' })}</span>
                                 </>
                             )}
                         </Button>
 
                         {otpRequestError && (
                             <p role="alert" className="text-destructive text-sm">
-                                {t(REQUEST_ERROR_KEYS[otpRequestError.kind])}
+                                {formatMessage({ id: REQUEST_ERROR_KEYS[otpRequestError.kind] })}
                             </p>
                         )}
                     </div>

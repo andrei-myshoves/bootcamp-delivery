@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 
 import { Calculator, History, User } from 'lucide-react'
@@ -26,7 +26,7 @@ const PATHS_WITHOUT_FOOTER = new Set([
 const FALLBACK_TOTAL_IN_KOPECKS = 25_000
 
 export function Footer({ className }: FooterProps) {
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
     const { pathname } = useLocation()
     const navigate = useNavigate()
     const { deliveryCalculatorStore } = useStore()
@@ -39,7 +39,7 @@ export function Footer({ className }: FooterProps) {
                 label: (
                     <>
                         <Calculator size={20} />
-                        <span>{t('footer.calculate')}</span>
+                        <span>{formatMessage({ id: 'navigation.calculate' })}</span>
                     </>
                 ),
             },
@@ -49,7 +49,7 @@ export function Footer({ className }: FooterProps) {
                 label: (
                     <>
                         <History size={20} />
-                        <span>{t('footer.history')}</span>
+                        <span>{formatMessage({ id: 'navigation.history' })}</span>
                     </>
                 ),
             },
@@ -59,12 +59,12 @@ export function Footer({ className }: FooterProps) {
                 label: (
                     <>
                         <User size={20} />
-                        <span>{t('footer.profile')}</span>
+                        <span>{formatMessage({ id: 'navigation.profile' })}</span>
                     </>
                 ),
             },
         ],
-        [t]
+        [formatMessage]
     )
 
     if (PATHS_WITHOUT_FOOTER.has(pathname)) {
@@ -76,7 +76,7 @@ export function Footer({ className }: FooterProps) {
     if (stepTitleKey) {
         const totalPrice = deliveryCalculatorStore.selectedDeliveryOption?.price ?? FALLBACK_TOTAL_IN_KOPECKS
 
-        const stepTitle = t(stepTitleKey)
+        const stepTitle = formatMessage({ id: stepTitleKey })
 
         return (
             // Layout reserves --checkout-footer-height under the page content, so «Продолжить» can always be scrolled
@@ -85,8 +85,8 @@ export function Footer({ className }: FooterProps) {
             <footer data-checkout-footer className={cn('fixed inset-x-0 bottom-0 z-(--z-footer) lg:hidden', className)}>
                 <div className="min-h-(--checkout-footer-height) rounded-t-[20px] bg-[#FBFBFB] p-4 shadow-[0_-1px_47.3px_rgba(0,0,0,0.06)]">
                     <div className="flex items-center justify-between text-2xl leading-10 font-medium">
-                        <span>{t('footer.total')}</span>
-                        <span>{t('footer.totalFrom', { price: formatPrice(totalPrice) })}</span>
+                        <span>{formatMessage({ id: 'common.total' })}</span>
+                        <span>{formatMessage({ id: 'common.priceFrom' }, { price: formatPrice(totalPrice) })}</span>
                     </div>
 
                     <div className="mt-2 flex h-13.5 items-center justify-center rounded-full bg-[#F3F3F3] text-sm">

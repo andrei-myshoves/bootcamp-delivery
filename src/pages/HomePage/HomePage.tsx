@@ -17,8 +17,8 @@ import BoxM from '@/shared/assets/BoxM.svg'
 import BoxL from '@/shared/assets/BoxL.svg'
 import BoxXL from '@/shared/assets/BoxXL.svg'
 
-import type { TFunction } from 'i18next'
-import { useTranslation } from 'react-i18next'
+import type { IntlShape } from 'react-intl'
+import { useIntl } from 'react-intl'
 import { useNavigate } from '@tanstack/react-router'
 import { useStore } from '@/hooks/useStore'
 import { observer } from 'mobx-react-lite'
@@ -34,27 +34,27 @@ const packageImages = {
 }
 
 /** Text shown under «Рассчитать» when the delivery calculation failed. */
-function getCalculationErrorMessage(error: RequestError, t: TFunction): string {
+function getCalculationErrorMessage(error: RequestError, formatMessage: IntlShape['formatMessage']): string {
     switch (error.kind) {
         case 'rejected':
             return error.reason
-                ? t('calculator.errors.rejected', { reason: error.reason })
-                : t('calculator.errors.rejectedWithoutReason')
+                ? formatMessage({ id: 'calculator.rejected' }, { reason: error.reason })
+                : formatMessage({ id: 'calculator.rejectedWithoutReason' })
         case 'server':
-            return t('calculator.errors.server')
+            return formatMessage({ id: 'calculator.serverError' })
         case 'network':
-            return t('calculator.errors.network')
+            return formatMessage({ id: 'common.networkError' })
     }
 }
 
 const HomePage = () => {
     const { deliveryCalculatorStore } = useStore()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
     const navigate = useNavigate()
     const { packageType, isCalculating, calculationError } = deliveryCalculatorStore
     // A package size is required: without it there is nothing to calculate, so the action is unavailable.
     const isCalculateDisabled = !packageType || isCalculating
-    const calculationErrorMessage = calculationError && getCalculationErrorMessage(calculationError, t)
+    const calculationErrorMessage = calculationError && getCalculationErrorMessage(calculationError, formatMessage)
 
     const handleCalculate = async () => {
         // Only this calculation's own success moves on: tariffs left from an earlier one must not.
@@ -82,15 +82,16 @@ const HomePage = () => {
         <div className="space-y-4">
             <div className="hidden gap-4 lg:grid lg:grid-cols-2">
                 <Card className="space-y-6">
-                    <h2 className="text-4xl font-bold">{t('calculator.title')}</h2>
+                    <h2 className="text-4xl font-bold">{formatMessage({ id: 'calculator.title' })}</h2>
 
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <p className="text-sm font-medium">{t('calculator.from')}</p>
+                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.from' })}</p>
 
                             <CitySelectSheet
-                                sheetTitle={t('calculator.where')}
-                                placeholder={t('calculator.selectCity')}
+                                sheetTitle={formatMessage({ id: 'calculator.where' })}
+                                placeholder={formatMessage({ id: 'calculator.selectCity' })}
+                                closeLabel={formatMessage({ id: 'common.close' })}
                                 cities={deliveryCalculatorStore.cities}
                                 value={deliveryCalculatorStore.fromCity}
                                 popularCities={deliveryCalculatorStore.fromPopularCities}
@@ -99,11 +100,12 @@ const HomePage = () => {
                         </div>
 
                         <div className="space-y-2">
-                            <p className="text-sm font-medium">{t('calculator.to')}</p>
+                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.to' })}</p>
 
                             <CitySelectSheet
-                                sheetTitle={t('calculator.where')}
-                                placeholder={t('calculator.selectCity')}
+                                sheetTitle={formatMessage({ id: 'calculator.where' })}
+                                placeholder={formatMessage({ id: 'calculator.selectCity' })}
+                                closeLabel={formatMessage({ id: 'common.close' })}
                                 cities={deliveryCalculatorStore.cities}
                                 popularCities={deliveryCalculatorStore.toPopularCities}
                                 value={deliveryCalculatorStore.toCity}
@@ -112,7 +114,7 @@ const HomePage = () => {
                         </div>
 
                         <div className="space-y-2">
-                            <p className="text-sm font-medium">{t('calculator.size')}</p>
+                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.size' })}</p>
 
                             <PackageSelectSheet
                                 packages={deliveryCalculatorStore.visiblePackages}
@@ -131,7 +133,7 @@ const HomePage = () => {
                             disabled={isCalculateDisabled}
                             aria-busy={isCalculating}
                         >
-                            {t('calculator.calculate')}
+                            {formatMessage({ id: 'calculator.calculate' })}
                             <ArrowRight className="size-4" />
                         </Button>
 
@@ -146,44 +148,45 @@ const HomePage = () => {
                 <Card className="overflow-hidden p-0">
                     <img
                         src={DesktopBanner}
-                        alt="Delivery"
+                        alt={formatMessage({ id: 'common.brand' })}
                         className="h-full w-full translate-y-20 scale-[1.4] object-cover"
                     />
                 </Card>
 
                 <ReferralBanner
-                    title={t('referralBanner.freeDelivery')}
-                    subtitle={t('referralBanner.inviteFriend')}
+                    title={formatMessage({ id: 'promo.freeDelivery' })}
+                    subtitle={formatMessage({ id: 'promo.inviteFriend' })}
                     image={ReferralBannerHands}
                     className="h-43"
                     imageClassName="right-0 bottom-0 h-[115%]"
                 />
 
                 <Card className="space-y-6 p-6">
-                    <h2 className="text-2xl font-bold">{t('trackParcel.title')}</h2>
+                    <h2 className="text-2xl font-bold">{formatMessage({ id: 'tracking.title' })}</h2>
 
                     <div className="flex flex-col gap-4 lg:flex-row">
                         <Input
                             className="placeholder:text-input-placeholder flex-1 px-4 py-3.5 lg:text-2xl"
-                            placeholder={t('trackParcel.placeholder')}
+                            placeholder={formatMessage({ id: 'tracking.orderNumberPlaceholder' })}
                         />
 
-                        <Button size="form">{t('trackParcel.find')}</Button>
+                        <Button size="form">{formatMessage({ id: 'tracking.find' })}</Button>
                     </div>
                 </Card>
             </div>
 
             <div className="space-y-4 lg:hidden">
                 <Card className="p-6">
-                    <h2 className="mb-6 text-2xl font-bold">{t('calculator.title')}</h2>
+                    <h2 className="mb-6 text-2xl font-bold">{formatMessage({ id: 'calculator.title' })}</h2>
 
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <p className="text-sm font-medium">{t('calculator.from')}</p>
+                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.from' })}</p>
 
                             <CitySelectSheet
-                                sheetTitle={t('calculator.where')}
-                                placeholder={t('calculator.selectCity')}
+                                sheetTitle={formatMessage({ id: 'calculator.where' })}
+                                placeholder={formatMessage({ id: 'calculator.selectCity' })}
+                                closeLabel={formatMessage({ id: 'common.close' })}
                                 cities={deliveryCalculatorStore.cities}
                                 popularCities={deliveryCalculatorStore.fromPopularCities}
                                 value={deliveryCalculatorStore.fromCity}
@@ -192,11 +195,12 @@ const HomePage = () => {
                         </div>
 
                         <div className="space-y-2">
-                            <p className="text-sm font-medium">{t('calculator.to')}</p>
+                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.to' })}</p>
 
                             <CitySelectSheet
-                                sheetTitle={t('calculator.where')}
-                                placeholder={t('calculator.selectCity')}
+                                sheetTitle={formatMessage({ id: 'calculator.where' })}
+                                placeholder={formatMessage({ id: 'calculator.selectCity' })}
+                                closeLabel={formatMessage({ id: 'common.close' })}
                                 cities={deliveryCalculatorStore.cities}
                                 popularCities={deliveryCalculatorStore.toPopularCities}
                                 value={deliveryCalculatorStore.toCity}
@@ -205,7 +209,7 @@ const HomePage = () => {
                         </div>
 
                         <div className="space-y-2">
-                            <p className="text-sm font-medium">{t('calculator.size')}</p>
+                            <p className="text-sm font-medium">{formatMessage({ id: 'calculator.size' })}</p>
 
                             <PackageSelectSheet
                                 packages={deliveryCalculatorStore.visiblePackages}
@@ -224,7 +228,7 @@ const HomePage = () => {
                             disabled={isCalculateDisabled}
                             aria-busy={isCalculating}
                         >
-                            {t('calculator.calculate')}
+                            {formatMessage({ id: 'calculator.calculate' })}
                             <ArrowRight className="size-4" />
                         </Button>
 
@@ -237,16 +241,16 @@ const HomePage = () => {
                 </Card>
 
                 <Card className="space-y-6 p-6">
-                    <h2 className="text-2xl font-bold">{t('trackParcel.title')}</h2>
+                    <h2 className="text-2xl font-bold">{formatMessage({ id: 'tracking.title' })}</h2>
 
-                    <Input placeholder={t('trackParcel.placeholder')} />
+                    <Input placeholder={formatMessage({ id: 'tracking.orderNumberPlaceholder' })} />
 
-                    <Button size="form">{t('trackParcel.find')}</Button>
+                    <Button size="form">{formatMessage({ id: 'tracking.find' })}</Button>
                 </Card>
 
                 <ReferralBanner
-                    title={t('referralBanner.freeDelivery')}
-                    subtitle={t('referralBanner.inviteFriend')}
+                    title={formatMessage({ id: 'promo.freeDelivery' })}
+                    subtitle={formatMessage({ id: 'promo.inviteFriend' })}
                     image={ReferralBannerHands}
                     className="h-22.5"
                     imageClassName="right-0 bottom-0 h-full"

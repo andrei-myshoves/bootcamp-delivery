@@ -2,7 +2,7 @@ import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
 import { type ChangeEvent, type FormEvent, useEffect, useId, useState } from 'react'
 import { Navigate, useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { Logo } from '@/components/layout/header/Logo'
 import { Button } from '@/components/ui/button/Button'
@@ -10,20 +10,21 @@ import { Input } from '@/components/ui/input/Input'
 import { useStore } from '@/hooks/useStore'
 import { formatPhoneInput } from '@/shared/lib/phone-mask'
 import type { RequestError } from '@/store/DeliveryCalculatorStore/requestError'
+import type { MessageId } from '@/app/i18n'
 
 const NO_BREAK_SPACE = ' '
 const SECOND_IN_MS = 1000
 
-const CONFIRM_ERROR_KEYS: Record<RequestError['kind'], string> = {
-    rejected: 'auth.signInErrors.rejected',
-    server: 'auth.signInErrors.server',
-    network: 'auth.errors.network',
+const CONFIRM_ERROR_KEYS: Record<RequestError['kind'], MessageId> = {
+    rejected: 'auth.signInRejected',
+    server: 'auth.signInServerError',
+    network: 'common.networkError',
 }
 
-const RESEND_ERROR_KEYS: Record<RequestError['kind'], string> = {
-    rejected: 'auth.errors.rejected',
-    server: 'auth.errors.server',
-    network: 'auth.errors.network',
+const RESEND_ERROR_KEYS: Record<RequestError['kind'], MessageId> = {
+    rejected: 'auth.codeRejected',
+    server: 'auth.codeServerError',
+    network: 'common.networkError',
 }
 
 const useSecondsLeft = (sentOtp: { sentAt: number; retryDelay: number } | null): number => {
@@ -53,7 +54,7 @@ const useSecondsLeft = (sentOtp: { sentAt: number; retryDelay: number } | null):
 const SignInCodePage = observer(function SignInCodePage() {
     const { authStore } = useStore()
     const navigate = useNavigate()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
     const codeId = useId()
     const codeErrorId = `${codeId}-error`
 
@@ -104,32 +105,35 @@ const SignInCodePage = observer(function SignInCodePage() {
                         variant="wrapper"
                         size="icon"
                         className="size-6 bg-transparent"
-                        aria-label={t('auth.back')}
+                        aria-label={formatMessage({ id: 'common.back' })}
                         onClick={handleBack}
                     >
                         <ChevronLeft className="size-6" />
                     </Button>
 
-                    <h1 className="text-2xl leading-8 font-bold">{t('auth.codeTitle')}</h1>
+                    <h1 className="text-2xl leading-8 font-bold">{formatMessage({ id: 'auth.code' })}</h1>
                 </div>
 
                 <div className="flex flex-col gap-10 lg:gap-6">
                     <div className="flex flex-col gap-6 lg:gap-4">
                         <p className="text-base leading-6 font-medium">
-                            {t('auth.codeSent', {
-                                phone: formatPhoneInput(sentOtp.phone).replaceAll(' ', NO_BREAK_SPACE),
-                            })}
+                            {formatMessage(
+                                { id: 'auth.codeSent' },
+                                {
+                                    phone: formatPhoneInput(sentOtp.phone).replaceAll(' ', NO_BREAK_SPACE),
+                                }
+                            )}
                         </p>
 
                         <div className="flex flex-col gap-1">
                             <label htmlFor={codeId} className="text-foreground text-sm font-medium">
-                                <span className="lg:hidden">{t('auth.codeLabelShort')}</span>
-                                <span className="hidden lg:inline">{t('auth.codeLabel')}</span>
+                                <span className="lg:hidden">{formatMessage({ id: 'auth.codeShort' })}</span>
+                                <span className="hidden lg:inline">{formatMessage({ id: 'auth.code' })}</span>
                             </label>
 
                             <Input
                                 id={codeId}
-                                placeholder={t('auth.codePlaceholder')}
+                                placeholder={formatMessage({ id: 'auth.codePlaceholder' })}
                                 className="lg:placeholder:text-transparent"
                                 inputMode="numeric"
                                 autoComplete="one-time-code"
@@ -141,7 +145,7 @@ const SignInCodePage = observer(function SignInCodePage() {
 
                             {isCodeMissing && (
                                 <p id={codeErrorId} className="text-destructive text-sm">
-                                    {t('auth.fillCode')}
+                                    {formatMessage({ id: 'auth.fillCode' })}
                                 </p>
                             )}
                         </div>
@@ -149,18 +153,20 @@ const SignInCodePage = observer(function SignInCodePage() {
 
                     <div className="flex flex-col gap-4">
                         <Button type="submit" size="large" disabled={isConfirmingOtp} aria-busy={isConfirmingOtp}>
-                            {isConfirmingOtp ? t('auth.signingIn') : t('auth.signIn')}
+                            {isConfirmingOtp
+                                ? formatMessage({ id: 'auth.signingIn' })
+                                : formatMessage({ id: 'auth.signIn' })}
                         </Button>
 
                         {confirmOtpError && (
                             <p id={confirmErrorId} role="alert" className="text-destructive text-sm">
-                                {t(CONFIRM_ERROR_KEYS[confirmOtpError.kind])}
+                                {formatMessage({ id: CONFIRM_ERROR_KEYS[confirmOtpError.kind] })}
                             </p>
                         )}
 
                         {secondsLeft > 0 ? (
                             <p className="flex h-13 items-center justify-center text-center text-sm">
-                                {t('auth.resendIn', { seconds: secondsLeft })}
+                                {formatMessage({ id: 'auth.resendIn' }, { seconds: secondsLeft })}
                             </p>
                         ) : (
                             <Button
@@ -171,13 +177,15 @@ const SignInCodePage = observer(function SignInCodePage() {
                                 aria-busy={isRequestingOtp}
                                 onClick={handleResend}
                             >
-                                {isRequestingOtp ? t('auth.sending') : t('auth.resend')}
+                                {isRequestingOtp
+                                    ? formatMessage({ id: 'auth.sending' })
+                                    : formatMessage({ id: 'auth.resend' })}
                             </Button>
                         )}
 
                         {otpRequestError && (
                             <p role="alert" className="text-destructive text-sm">
-                                {t(RESEND_ERROR_KEYS[otpRequestError.kind])}
+                                {formatMessage({ id: RESEND_ERROR_KEYS[otpRequestError.kind] })}
                             </p>
                         )}
                     </div>

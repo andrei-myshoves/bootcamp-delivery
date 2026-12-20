@@ -1,67 +1,68 @@
-import type { TFunction } from 'i18next'
+import type { IntlShape } from 'react-intl'
 
 import type { AddressErrors, FieldError, PersonErrors } from '@/shared/lib/checkout-validation'
 import type { AddressData, Payer, RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
+import type { MessageId } from '@/app/i18n'
 
 export const CHECKOUT_TOTAL_STEPS = 7
 
 /** i18n keys of the checkout breadcrumbs, in step order (step 1 = delivery type). */
 export const CHECKOUT_BREADCRUMB_KEYS = [
-    'recipient.breadcrumbDeliveryType',
-    'recipient.breadcrumbRecipient',
-    'sender.breadcrumbSender',
-    'pickupAddress.breadcrumbPickup',
-    'deliveryAddress.breadcrumbDelivery',
-    'deliveryPayment.breadcrumb',
-    'orderReview.breadcrumb',
+    'deliveryOption.type',
+    'person.recipient',
+    'person.sender',
+    'address.pickup',
+    'address.delivery',
+    'order.payment',
+    'order.review',
 ] as const
 
-export const PAYER_LABEL_KEYS: Record<Payer, string> = {
-    receiver: 'deliveryPayment.payerReceiver',
-    sender: 'deliveryPayment.payerSender',
+export const PAYER_LABEL_KEYS: Record<Payer, MessageId> = {
+    receiver: 'person.recipient',
+    sender: 'person.sender',
 }
 
 /** i18n key of every error a field can have: `KEYS[field][error]`. */
-type ErrorKeys<Errors> = { [Field in keyof Errors]: Record<NonNullable<Errors[Field]> & FieldError, string> }
+type ErrorKeys<Errors> = { [Field in keyof Errors]: Record<NonNullable<Errors[Field]> & FieldError, MessageId> }
 
 /** i18n keys of the person field errors, shared by «Получатель» and «Отправитель». */
 const PERSON_ERROR_KEYS: ErrorKeys<PersonErrors> = {
-    lastName: { required: 'recipient.fillLastName', invalid: 'recipient.invalidName' },
-    firstName: { required: 'recipient.fillFirstName', invalid: 'recipient.invalidName' },
-    middleName: { invalid: 'recipient.invalidName' },
-    phone: { required: 'recipient.fillPhone', invalid: 'recipient.invalidPhone' },
+    lastName: { required: 'person.fillLastName', invalid: 'person.invalidName' },
+    firstName: { required: 'person.fillFirstName', invalid: 'person.invalidName' },
+    middleName: { invalid: 'person.invalidName' },
+    phone: { required: 'person.fillPhone', invalid: 'person.invalidPhone' },
 }
 
 /** i18n keys of the address field errors, shared by «Откуда забрать» and «Куда доставить». */
 const ADDRESS_ERROR_KEYS: ErrorKeys<AddressErrors> = {
-    street: { required: 'pickupAddress.fillStreet' },
-    house: { required: 'pickupAddress.fillHouse', invalid: 'pickupAddress.invalidHouse' },
-    apartment: { required: 'pickupAddress.fillApartment', invalid: 'pickupAddress.invalidApartment' },
+    street: { required: 'address.fillStreet' },
+    house: { required: 'address.fillHouse', invalid: 'address.invalidHouse' },
+    apartment: { required: 'address.fillApartment', invalid: 'address.invalidApartment' },
 }
 
 export function getAddressErrorMessages(
     errors: Partial<AddressErrors>,
-    t: TFunction
+    formatMessage: IntlShape['formatMessage']
 ): Partial<Record<keyof AddressData, string>> {
     const { street, house, apartment } = errors
 
     return {
-        ...(street && { street: t(ADDRESS_ERROR_KEYS.street[street]) }),
-        ...(house && { house: t(ADDRESS_ERROR_KEYS.house[house]) }),
-        ...(apartment && { apartment: t(ADDRESS_ERROR_KEYS.apartment[apartment]) }),
+        ...(street && { street: formatMessage({ id: ADDRESS_ERROR_KEYS.street[street] }) }),
+        ...(house && { house: formatMessage({ id: ADDRESS_ERROR_KEYS.house[house] }) }),
+        ...(apartment && { apartment: formatMessage({ id: ADDRESS_ERROR_KEYS.apartment[apartment] }) }),
     }
 }
 
 export function getPersonErrorMessages(
     errors: Partial<PersonErrors>,
-    t: TFunction
+    formatMessage: IntlShape['formatMessage']
 ): Partial<Record<keyof RecipientData, string>> {
     const { lastName, firstName, middleName, phone } = errors
 
     return {
-        ...(lastName && { lastName: t(PERSON_ERROR_KEYS.lastName[lastName]) }),
-        ...(firstName && { firstName: t(PERSON_ERROR_KEYS.firstName[firstName]) }),
-        ...(middleName && { middleName: t(PERSON_ERROR_KEYS.middleName[middleName]) }),
-        ...(phone && { phone: t(PERSON_ERROR_KEYS.phone[phone]) }),
+        ...(lastName && { lastName: formatMessage({ id: PERSON_ERROR_KEYS.lastName[lastName] }) }),
+        ...(firstName && { firstName: formatMessage({ id: PERSON_ERROR_KEYS.firstName[firstName] }) }),
+        ...(middleName && { middleName: formatMessage({ id: PERSON_ERROR_KEYS.middleName[middleName] }) }),
+        ...(phone && { phone: formatMessage({ id: PERSON_ERROR_KEYS.phone[phone] }) }),
     }
 }

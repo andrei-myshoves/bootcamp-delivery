@@ -113,7 +113,7 @@ test.describe('Delivery calculator', () => {
 
         await dialog
             .getByRole('button', {
-                name: /close/i,
+                name: 'Закрыть',
             })
             .click()
 

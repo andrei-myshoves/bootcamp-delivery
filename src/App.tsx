@@ -1,4 +1,5 @@
 import { createRouter, RouterProvider } from '@tanstack/react-router'
+import { I18nProvider } from '@/app/providers/I18nProvider'
 import { ErrorBoundary } from '@/app/providers/error-boundary/ErrorBoundary'
 import { StoreProvider } from '@/app/providers/StoreProvider'
 import { routeTree } from '@/routeTree.gen'
@@ -15,11 +16,13 @@ declare module '@tanstack/react-router' {
 
 function App() {
     return (
-        <ErrorBoundary>
-            <StoreProvider>
-                <RouterProvider router={router} />
-            </StoreProvider>
-        </ErrorBoundary>
+        <I18nProvider>
+            <ErrorBoundary>
+                <StoreProvider>
+                    <RouterProvider router={router} />
+                </StoreProvider>
+            </ErrorBoundary>
+        </I18nProvider>
     )
 }
 

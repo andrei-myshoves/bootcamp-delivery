@@ -1,10 +1,9 @@
-import '@/app/i18n'
-
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { runInAction } from 'mobx'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { I18nProvider } from '@/app/providers/I18nProvider'
 import { StoreContext } from '@/app/providers/StoreProvider'
 import { formatPrice } from '@/shared/lib/order-format'
 import type { DeliveryOption } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
@@ -37,7 +36,8 @@ describe('DeliveryMethodPage', () => {
         render(
             <StoreContext value={store}>
                 <DeliveryMethodPage />
-            </StoreContext>
+            </StoreContext>,
+            { wrapper: I18nProvider }
         )
 
     const tariffButtons = () => within(screen.getByRole('list', { name: 'Тарифы доставки' })).getAllByRole('button')
@@ -151,13 +151,22 @@ describe('DeliveryMethodPage', () => {
     it.each([
         [1, '1 рабочий день'],
         [2, '2 рабочих дня'],
+        [4, '4 рабочих дня'],
         [5, '5 рабочих дней'],
+        [11, '11 рабочих дней'],
+        [12, '12 рабочих дней'],
+        [14, '14 рабочих дней'],
+        [20, '20 рабочих дней'],
         [21, '21 рабочий день'],
-    ])('writes a term of %i days as «%s»', (days, text) => {
+        [22, '22 рабочих дня'],
+        [25, '25 рабочих дней'],
+        [31, '31 рабочий день'],
+    ])('writes a term of %i days as «%s» on the card and in its accessible name', (days, text) => {
         setOptions([{ ...standard, days }])
         renderPage()
 
         expect(screen.getByText(text)).toBeInTheDocument()
+        expect(tariffButtons()[0]).toHaveAccessibleName(`Обычная доставка, ${formatPrice(32500)}, ${text}`)
     })
 })
 

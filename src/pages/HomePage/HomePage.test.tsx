@@ -1,9 +1,8 @@
-import '@/app/i18n'
-
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { I18nProvider } from '@/app/providers/I18nProvider'
 import { StoreContext } from '@/app/providers/StoreProvider'
 import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
 import { RootStore } from '@/store/RootStore'
@@ -76,7 +75,8 @@ const renderPage = (store = new RootStore()) => {
     const { unmount } = render(
         <StoreContext value={store}>
             <HomePage />
-        </StoreContext>
+        </StoreContext>,
+        { wrapper: I18nProvider }
     )
 
     return { store, unmount }

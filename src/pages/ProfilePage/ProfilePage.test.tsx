@@ -1,5 +1,3 @@
-import '@/app/i18n'
-
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
@@ -13,6 +11,7 @@ import {
 import { runInAction } from 'mobx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { I18nProvider } from '@/app/providers/I18nProvider'
 import { StoreContext } from '@/app/providers/StoreProvider'
 import type { User } from '@/shared/api/ky/entities/auth.api'
 import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
@@ -85,7 +84,8 @@ describe('ProfilePage', () => {
         const view = render(
             <StoreContext value={store}>
                 <RouterProvider router={router} />
-            </StoreContext>
+            </StoreContext>,
+            { wrapper: I18nProvider }
         )
         await screen.findByRole('heading', { level: 1, name: 'Профиль' })
 
@@ -330,7 +330,7 @@ describe('Profile route states', () => {
     const LOADED = 'Profile loaded'
 
     it('shows the loading state under the profile title', () => {
-        render(<ProfilePagePending />)
+        render(<ProfilePagePending />, { wrapper: I18nProvider })
 
         expect(screen.getByRole('heading', { level: 1, name: 'Профиль' })).toBeInTheDocument()
         expect(screen.getByRole('status')).toHaveTextContent('Загружаем профиль…')
@@ -358,7 +358,7 @@ describe('Profile route states', () => {
             history: createMemoryHistory({ initialEntries: ['/profile'] }),
         })
         await act(() => router.load())
-        render(<RouterProvider router={router} />)
+        render(<RouterProvider router={router} />, { wrapper: I18nProvider })
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'Не удалось загрузить профиль. Проверьте подключение и попробуйте ещё раз'

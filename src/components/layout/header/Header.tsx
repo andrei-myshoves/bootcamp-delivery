@@ -1,6 +1,6 @@
 import { History, User } from 'lucide-react'
 import { type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { AppLink } from '@/components/AppLink/AppLink'
 import { Button } from '@/components/ui/button/Button'
@@ -14,7 +14,7 @@ interface HeaderProps {
 }
 
 export function Header({ className }: HeaderProps) {
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
 
     return (
         <header
@@ -26,7 +26,7 @@ export function Header({ className }: HeaderProps) {
             <Logo />
 
             <div className="flex items-center">
-                <Button variant="wrapper" size="icon" aria-label={t('header.historyAriaLabel')}>
+                <Button variant="wrapper" size="icon" aria-label={formatMessage({ id: 'navigation.history' })}>
                     <History size={18} />
                 </Button>
 
@@ -35,13 +35,13 @@ export function Header({ className }: HeaderProps) {
                     variant="wrapper"
                     size="icon"
                     className="ml-4"
-                    aria-label={t('header.profileAriaLabel')}
+                    aria-label={formatMessage({ id: 'navigation.profile' })}
                 >
                     <User size={18} />
                 </AppLink>
 
                 <Button className="ml-6">
-                    <span>{t('header.exit')}</span>
+                    <span>{formatMessage({ id: 'navigation.signOut' })}</span>
 
                     <img src={LogOutIcon} alt="" aria-hidden className="size-4" />
                 </Button>

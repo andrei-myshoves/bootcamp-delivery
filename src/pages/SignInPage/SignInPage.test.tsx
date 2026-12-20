@@ -1,9 +1,8 @@
-import '@/app/i18n'
-
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { I18nProvider } from '@/app/providers/I18nProvider'
 import { StoreContext } from '@/app/providers/StoreProvider'
 import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
 import { RootStore } from '@/store/RootStore'
@@ -28,7 +27,8 @@ describe('SignInPage', () => {
         render(
             <StoreContext value={store}>
                 <SignInPage />
-            </StoreContext>
+            </StoreContext>,
+            { wrapper: I18nProvider }
         )
 
     const phoneInput = () => screen.getByLabelText('Телефон')

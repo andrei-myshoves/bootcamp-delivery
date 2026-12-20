@@ -39,6 +39,7 @@ const meta = {
     args: {
         sheetTitle: 'Город отправления',
         placeholder: 'Выберите город',
+        closeLabel: 'Закрыть',
         cities,
         popularCities: cities.slice(1, 3).map(city => ({ name: city.name, city })),
         value: cities[0],

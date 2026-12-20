@@ -1,10 +1,9 @@
-import '@/app/i18n'
-
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentType } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { I18nProvider } from '@/app/providers/I18nProvider'
 import { StoreContext } from '@/app/providers/StoreProvider'
 import DeliveryAddressPage from '@/pages/DeliveryAddressPage/DeliveryAddressPage'
 import PickupAddressPage from '@/pages/PickupAddressPage/PickupAddressPage'
@@ -47,7 +46,8 @@ describe.each(steps)('address step $name', ({ Page, nextStep, addressOf }) => {
         render(
             <StoreContext value={store}>
                 <Page />
-            </StoreContext>
+            </StoreContext>,
+            { wrapper: I18nProvider }
         )
 
     const fillAddress = async (user: ReturnType<typeof userEvent.setup>, house: string, apartment: string) => {
@@ -250,7 +250,8 @@ describe('address step «Куда доставить» field states', () => {
         render(
             <StoreContext value={new RootStore()}>
                 <DeliveryAddressPage />
-            </StoreContext>
+            </StoreContext>,
+            { wrapper: I18nProvider }
         )
         await user.click(screen.getByRole('button', { name: 'Продолжить' }))
 

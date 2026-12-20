@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import i18n from '@/app/i18n'
+import { FormattedMessage } from 'react-intl'
 
 interface Props {
     children: ReactNode
@@ -29,9 +29,13 @@ export class ErrorBoundary extends Component<Props, State> {
             return (
                 <div className="flex min-h-screen items-center justify-center">
                     <div className="text-center">
-                        <h1 className="text-2xl font-semibold">{i18n.t('errorBoundary.title')}</h1>
+                        <h1 className="text-2xl font-semibold">
+                            <FormattedMessage id="common.crashTitle" />
+                        </h1>
 
-                        <p className="text-muted-foreground mt-2 text-sm"> {i18n.t('errorBoundary.description')}</p>
+                        <p className="text-muted-foreground mt-2 text-sm">
+                            <FormattedMessage id="common.crashDescription" />
+                        </p>
                     </div>
                 </div>
             )
