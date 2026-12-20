@@ -21,6 +21,7 @@ export const Route = createFileRoute('/profile')({
 
         return { user }
     },
+    loader: ({ context }) => ({ formVersion: rootStore.authStore.resetProfileForm(context.user) }),
     pendingMs: 0,
     pendingComponent: ProfilePagePending,
     errorComponent: ProfilePageError,

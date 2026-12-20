@@ -5,6 +5,7 @@ interface FieldErrors<Value, Errors extends object> {
     errors: Partial<Errors>
     validateAll: (value: Value) => void
     revalidateField: <Field extends keyof Errors>(field: Field, value: Value) => void
+    resetErrors: () => void
 }
 
 /**
@@ -38,5 +39,9 @@ export function useFieldErrors<Value, Errors extends object>(
         })
     }
 
-    return { errors, validateAll, revalidateField }
+    const resetErrors = () => {
+        setErrors({})
+    }
+
+    return { errors, validateAll, revalidateField, resetErrors }
 }
