@@ -6,6 +6,7 @@ const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспр�
 const completeDraft: Record<string, unknown> = {
     deliveryOptions: [expressOption],
     selectedDeliveryOption: expressOption,
+    calculatedPackageId: 'envelope',
     fromCity: { id: '1', name: 'Москва', latitude: 55.7558, longitude: 37.6173 },
     toCity: { id: '2', name: 'Санкт-Петербург', latitude: 59.9343, longitude: 30.3351 },
     recipient: { lastName: 'Климов', firstName: 'Алексей', middleName: 'Алексеевич', phone: '+7 999 999 99 99' },

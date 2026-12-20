@@ -51,6 +51,7 @@ describe('DeliveryCalculatorStore.fetchPackageTypes', () => {
     })
 
     it('leaves the package empty when the calculated package is no longer offered', async () => {
+        localStorage.setItem('deliveryOptions', JSON.stringify([express]))
         localStorage.setItem('calculatedPackageId', 'pallet')
         const store = new DeliveryCalculatorStore()
         fetchMock.mockResolvedValueOnce(jsonResponse(packageTypesResponse))
@@ -60,7 +61,20 @@ describe('DeliveryCalculatorStore.fetchPackageTypes', () => {
         expect(store.packageType).toBeNull()
     })
 
+    it('does not bring back a package saved without the tariffs calculated for it', async () => {
+        localStorage.setItem('calculatedPackageId', 'box-m')
+        const store = new DeliveryCalculatorStore()
+        fetchMock.mockResolvedValueOnce(jsonResponse(packageTypesResponse))
+
+        await store.fetchPackageTypes()
+
+        expect(store.calculatedPackageId).toBeNull()
+        expect(store.packageType).toBeNull()
+        expect(localStorage.getItem('calculatedPackageId')).toBeNull()
+    })
+
     it('keeps a package the user has already picked', async () => {
+        localStorage.setItem('deliveryOptions', JSON.stringify([express]))
         localStorage.setItem('calculatedPackageId', 'box-m')
         const store = new DeliveryCalculatorStore()
         store.selectPackageType(envelope)

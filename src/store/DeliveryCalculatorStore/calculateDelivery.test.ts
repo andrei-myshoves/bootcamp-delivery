@@ -52,6 +52,31 @@ describe('DeliveryCalculatorStore.calculateDelivery', () => {
         expect(store.isCalculating).toBe(false)
     })
 
+    it('saves the tariffs with their package and the chosen tariff, and a reload restores all three together', async () => {
+        store.selectFromCity(tomsk)
+        store.selectToCity(novosibirsk)
+        store.selectPackageType(boxM)
+        fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, options }))
+
+        await store.calculateDelivery()
+        store.setSelectedDeliveryOption(options[1])
+
+        expect(localStorage.getItem('deliveryOptions')).toBe(JSON.stringify(options))
+        expect(localStorage.getItem('calculatedPackageId')).toBe('box-m')
+        expect(localStorage.getItem('selectedDeliveryOption')).toBe(JSON.stringify(options[1]))
+
+        const reloaded = new DeliveryCalculatorStore()
+        fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, reason: '', packages: [envelope, boxM] }))
+        await reloaded.fetchPackageTypes()
+
+        expect(reloaded.fromCity).toEqual(tomsk)
+        expect(reloaded.toCity).toEqual(novosibirsk)
+        expect(reloaded.deliveryOptions).toEqual(options)
+        expect(reloaded.selectedDeliveryOption).toEqual(options[1])
+        expect(reloaded.calculatedPackageId).toBe('box-m')
+        expect(reloaded.packageType).toEqual(boxM)
+    })
+
     it('reports no result while a calculation is in flight', async () => {
         let respond: (response: Response) => void = () => {}
         store.selectPackageType(envelope)

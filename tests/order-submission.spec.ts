@@ -167,14 +167,13 @@ for (const { name, size } of viewports) {
             await expect(page.getByText('г. Москва, Новорогожская, 24, 17')).toBeVisible()
         })
 
-        test('sends nothing without the calculated package and names the missing value', async ({ page }) => {
+        test('does not restore tariffs saved without their calculated package and sends nothing', async ({ page }) => {
             const requests = await mockOrderApi(page, createdOrder)
             await seed(page, withoutKey(completeDraft, 'calculatedPackageId'))
             await page.goto('/order-review')
 
-            await continueButton(page).click()
-
-            await expect(page.getByRole('alert')).toContainText('не хватает данных — размер посылки')
+            await expect(page).toHaveURL(/\/$/)
+            expect(await page.evaluate(() => localStorage.getItem('deliveryOptions'))).toBeNull()
             expect(requests).toHaveLength(0)
         })
 
