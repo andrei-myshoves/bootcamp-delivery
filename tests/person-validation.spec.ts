@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { seedDraft } from './referenceData'
 
 const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 
@@ -23,14 +24,7 @@ const pasteInto = async (page: Page, label: string, text: string) => {
 
 test.describe('Names of the recipient and the sender', () => {
     test.beforeEach(async ({ page }) => {
-        await page.goto('/')
-        await page.evaluate(values => {
-            localStorage.clear()
-
-            for (const [key, value] of Object.entries(values)) {
-                localStorage.setItem(key, JSON.stringify(value))
-            }
-        }, draftBeforePersons)
+        await seedDraft(page, draftBeforePersons)
     })
 
     test('follow the same rules on both steps and keep valid values across the steps', async ({ page }) => {
@@ -103,28 +97,11 @@ test.describe('Damaged localStorage', () => {
         const errors: string[] = []
         page.on('pageerror', error => errors.push(error.message))
 
-        await page.goto('/')
-        await page.evaluate(
-            values => {
-                localStorage.clear()
-
-                for (const [key, value] of Object.entries(values)) {
-                    localStorage.setItem(key, value)
-                }
-            },
-            {
-                ...Object.fromEntries(
-                    Object.entries(draftBeforePersons).map(([key, value]) => [key, JSON.stringify(value)])
-                ),
-                recipient: '{"lastName": 123, "firstName": ',
-                sender: JSON.stringify({
-                    lastName: 'Smith',
-                    firstName: 'John',
-                    middleName: '',
-                    phone: '+7 999 123 45 67',
-                }),
-            }
-        )
+        await seedDraft(page, {
+            ...draftBeforePersons,
+            recipient: '{"lastName": 123, "firstName": ',
+            sender: { lastName: 'Smith', firstName: 'John', middleName: '', phone: '+7 999 123 45 67' },
+        })
 
         await page.goto('/sender')
 

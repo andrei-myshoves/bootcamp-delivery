@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { seedDraft } from './referenceData'
 
 const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 const person = { lastName: 'Иванов', firstName: 'Иван', middleName: '', phone: '+7 999 123 45 67' }
@@ -15,25 +16,14 @@ const steps = [
     },
 ]
 
-const seed = async (page: Page) => {
-    await page.goto('/')
-    await page.evaluate(
-        values => {
-            localStorage.clear()
-
-            for (const [key, value] of Object.entries(values)) {
-                localStorage.setItem(key, JSON.stringify(value))
-            }
-        },
-        {
-            calculatedPackageId: 'envelope',
-            deliveryOptions: [expressOption],
-            selectedDeliveryOption: expressOption,
-            recipient: person,
-            sender: person,
-        }
-    )
-}
+const seed = (page: Page) =>
+    seedDraft(page, {
+        calculatedPackageId: 'envelope',
+        deliveryOptions: [expressOption],
+        selectedDeliveryOption: expressOption,
+        recipient: person,
+        sender: person,
+    })
 
 test.describe('Checkout steps 2–4 (desktop)', () => {
     test.use({ viewport: { width: 1440, height: 900 } })

@@ -12,7 +12,7 @@ interface CitySelectSheetProps {
     closeLabel: string
     cities: DeliveryPoint[]
     popularCities: PopularCity[]
-    value: DeliveryPoint
+    value: DeliveryPoint | null
     onChange?: (city: DeliveryPoint) => void
 }
 
@@ -34,7 +34,7 @@ export function CitySelectSheet({
     return (
         <Sheet open={open} onOpenChange={setOpen}>
             <CitySelectTrigger
-                value={value.name}
+                value={value?.name}
                 placeholder={placeholder}
                 selected={!!value}
                 onClick={() => setOpen(true)}

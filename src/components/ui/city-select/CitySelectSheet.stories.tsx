@@ -59,6 +59,12 @@ export const Default: Story = {
     },
 }
 
+export const Empty: Story = {
+    args: {
+        value: null,
+    },
+}
+
 export const PopularCitiesLoading: Story = {
     args: {
         popularCities: [

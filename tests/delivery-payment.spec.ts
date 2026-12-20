@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { seedDraft } from './referenceData'
 
 const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 
@@ -18,17 +19,7 @@ const viewports = [
     { name: 'mobile', size: { width: 360, height: 740 } },
 ]
 
-const seedCheckoutDraft = async (page: Page) => {
-    // Seed once per test; later reloads must keep what the app itself saved.
-    await page.goto('/')
-    await page.evaluate(draft => {
-        localStorage.clear()
-
-        for (const [key, value] of Object.entries(draft)) {
-            localStorage.setItem(key, JSON.stringify(value))
-        }
-    }, checkoutDraft)
-}
+const seedCheckoutDraft = (page: Page) => seedDraft(page, checkoutDraft)
 
 type PayerLabel = 'Получатель' | 'Отправитель'
 

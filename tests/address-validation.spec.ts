@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { seedDraft } from './referenceData'
 
 /** The order request is answered here (page.route), so no request reaches the real API and no order is created. */
 const ORDER_URL = '**/api/v1/delivery/order'
@@ -14,16 +15,7 @@ const draftBeforeAddresses: Record<string, unknown> = {
     sender: { lastName: 'Jean-Pierre', firstName: 'Smith', middleName: '', phone: '+7 (999) 123-45-67' },
 }
 
-const seed = async (page: Page, draft: Record<string, unknown>) => {
-    await page.goto('/')
-    await page.evaluate(values => {
-        localStorage.clear()
-
-        for (const [key, value] of Object.entries(values)) {
-            localStorage.setItem(key, JSON.stringify(value))
-        }
-    }, draft)
-}
+const seed = seedDraft
 
 const fillAddress = async (page: Page, house: string, apartment: string) => {
     await page.getByLabel('Улица').fill('Новорогожская')

@@ -100,6 +100,12 @@ describe('createOrderDto', () => {
         })
     })
 
+    it('reports the cities when no confirmed point was chosen', () => {
+        const result = createOrderDto({ ...completeDraft, senderPointId: null, receiverPointId: null })
+
+        expect(result).toEqual({ ok: false, missingFields: ['fromCity', 'toCity'] })
+    })
+
     it('leaves out an empty middle name, which is optional', () => {
         const result = createOrderDto({ ...completeDraft, sender: { ...completeDraft.sender, middleName: '  ' } })
 

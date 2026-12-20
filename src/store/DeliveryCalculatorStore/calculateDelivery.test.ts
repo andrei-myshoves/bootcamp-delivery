@@ -32,6 +32,8 @@ describe('DeliveryCalculatorStore.calculateDelivery', () => {
         store = new DeliveryCalculatorStore()
         fetchMock.mockResolvedValueOnce(jsonResponse({ success: true, points }))
         await store.fetchCities()
+        store.selectFromCity(moscow)
+        store.selectToCity(stPetersburg)
         fetchMock.mockReset()
     })
 

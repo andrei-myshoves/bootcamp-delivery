@@ -3,8 +3,14 @@ import { createDeliveryOrder } from '@/shared/api/ky/entities/delivery-order.api
 import { apiClientV1 } from '@/shared/api/ky/instance'
 
 import { createOrderDto } from './createOrderDto'
-import { getBrowserStorage, readDraft, toStoredValues, writeDraftChanges } from './storedDraft'
-import { type CalculationError, getBackendReason, type OrderSubmitError, toRequestError } from './requestError'
+import { getBrowserStorage, isDeliveryPoint, readDraft, toStoredValues, writeDraftChanges } from './storedDraft'
+import {
+    type CalculationError,
+    getBackendReason,
+    type OrderSubmitError,
+    type ReferenceDataError,
+    toRequestError,
+} from './requestError'
 import {
     type AddressData,
     type DeliveryCalculationRequest,
@@ -16,7 +22,6 @@ import {
     type PackageTypesResponse,
     type Payer,
     type PlacedOrder,
-    type PopularCity,
     type RecipientData,
 } from './types'
 
@@ -52,28 +57,19 @@ const EMPTY_ADDRESS: AddressData = {
     courierNote: '',
 }
 
-const DEFAULT_FROM_CITY: DeliveryPoint = {
-    id: '1',
-    name: 'Москва',
-    latitude: 0,
-    longitude: 0,
-}
-
-const DEFAULT_TO_CITY: DeliveryPoint = {
-    id: '2',
-    name: 'Санкт-Петербург',
-    latitude: 0,
-    longitude: 0,
-}
+const isSamePoint = (saved: DeliveryPoint | null, loaded: DeliveryPoint | null): boolean =>
+    saved?.id === loaded?.id && saved?.latitude === loaded?.latitude && saved?.longitude === loaded?.longitude
 
 export class DeliveryCalculatorStore {
-    fromCity = DEFAULT_FROM_CITY
-    toCity = DEFAULT_TO_CITY
+    fromCity: DeliveryPoint | null = null
+    toCity: DeliveryPoint | null = null
 
     cities: DeliveryPoint[] = []
-    isLoadingCities = true
-    private citiesRequest = 0
+    isLoadingCities = false
+    citiesError: ReferenceDataError | null = null
     packageTypes: PackageType[] = []
+    isLoadingPackageTypes = false
+    packageTypesError: ReferenceDataError | null = null
     packageType: PackageType | null = null
     selectedDeliveryOption: DeliveryOption | null = null
     deliveryOptions: DeliveryOption[] = []
@@ -110,8 +106,8 @@ export class DeliveryCalculatorStore {
 
         const draft = readDraft(storage)
 
-        this.fromCity = draft.fromCity ?? DEFAULT_FROM_CITY
-        this.toCity = draft.toCity ?? DEFAULT_TO_CITY
+        this.fromCity = draft.fromCity
+        this.toCity = draft.toCity
         this.deliveryOptions = draft.deliveryOptions
         this.selectedDeliveryOption = draft.selectedDeliveryOption
         this.calculatedPackageId = draft.calculatedPackageId
@@ -145,31 +141,9 @@ export class DeliveryCalculatorStore {
         )
     }
 
-    private preparePopularCities(names: string[]): PopularCity[] {
-        const nameSet = new Set(names)
-        const loaded = this.cities.filter(city => nameSet.has(city.name)).map(city => ({ name: city.name, city }))
-
-        if (!this.isLoadingCities || this.cities.length > 0) {
-            return loaded
-        }
-
-        const loadedNames = new Set(loaded.map(({ name }) => name))
-        const pending = names.filter(name => !loadedNames.has(name)).map(name => ({ name, city: null }))
-
-        return [...loaded, ...pending]
-    }
-
-    get fromPopularCities() {
-        return this.preparePopularCities(['Санкт-Петербург', 'Новосибирск', 'Томск'])
-    }
-
-    get toPopularCities() {
-        return this.preparePopularCities(['Новосибирск', 'Томск', 'Москва'])
-    }
-
     get confirmedRoute(): { from: DeliveryPoint; to: DeliveryPoint } | null {
-        const from = this.cities.find(({ id }) => id === this.fromCity.id)
-        const to = this.cities.find(({ id }) => id === this.toCity.id)
+        const from = this.cities.find(({ id }) => id === this.fromCity?.id)
+        const to = this.cities.find(({ id }) => id === this.toCity?.id)
 
         return from && to ? { from, to } : null
     }
@@ -179,7 +153,7 @@ export class DeliveryCalculatorStore {
     }
 
     selectFromCity = (city: DeliveryPoint) => {
-        if (city.id !== this.fromCity.id) {
+        if (city.id !== this.fromCity?.id) {
             this.resetCalculation()
         }
 
@@ -187,7 +161,7 @@ export class DeliveryCalculatorStore {
     }
 
     selectToCity = (city: DeliveryPoint) => {
-        if (city.id !== this.toCity.id) {
+        if (city.id !== this.toCity?.id) {
             this.resetCalculation()
         }
 
@@ -356,12 +330,12 @@ export class DeliveryCalculatorStore {
             return null
         }
 
-        const { selectedDeliveryOption } = this
+        const { selectedDeliveryOption, confirmedRoute } = this
         const dtoResult = createOrderDto({
             packageId: this.calculatedPackageId,
             optionType: selectedDeliveryOption?.type ?? null,
-            senderPointId: this.fromCity.id,
-            receiverPointId: this.toCity.id,
+            senderPointId: confirmedRoute?.from.id ?? null,
+            receiverPointId: confirmedRoute?.to.id ?? null,
             sender: this.sender,
             receiver: this.recipient,
             senderAddress: this.pickupAddress,
@@ -370,7 +344,7 @@ export class DeliveryCalculatorStore {
             payer: this.payer,
         })
 
-        if (!dtoResult.ok || !selectedDeliveryOption) {
+        if (!dtoResult.ok || !selectedDeliveryOption || !confirmedRoute) {
             this.orderSubmitError = {
                 kind: 'missingData',
                 fields: dtoResult.ok ? ['deliveryOption'] : dtoResult.missingFields,
@@ -383,8 +357,8 @@ export class DeliveryCalculatorStore {
         const orderSummary: Omit<PlacedOrder, 'id'> = {
             price: selectedDeliveryOption.price,
             deliveryOptionName: selectedDeliveryOption.name,
-            fromCityName: this.fromCity.name,
-            toCityName: this.toCity.name,
+            fromCityName: confirmedRoute.from.name,
+            toCityName: confirmedRoute.to.name,
             recipient: this.recipient,
             sender: this.sender,
             pickupAddress: this.pickupAddress,
@@ -467,45 +441,107 @@ export class DeliveryCalculatorStore {
         this.payer = DEFAULT_PAYER
     }
 
+    loadReferenceData = async () => {
+        await Promise.all([
+            this.cities.length > 0 ? null : this.fetchCities(),
+            this.packageTypes.length > 0 ? null : this.fetchPackageTypes(),
+        ])
+    }
+
     fetchCities = async () => {
-        const request = ++this.citiesRequest
+        if (this.isLoadingCities) {
+            return
+        }
 
         this.isLoadingCities = true
+        this.citiesError = null
 
         try {
             const response = await apiClientV1.get('delivery/points').json<DeliveryPointsResponse>()
 
             runInAction(() => {
-                this.cities = response.points
+                if (!response.success) {
+                    this.citiesError = { kind: 'rejected', reason: getBackendReason(response) }
+                } else if (!Array.isArray(response.points) || !response.points.every(isDeliveryPoint)) {
+                    this.citiesError = { kind: 'server' }
+                } else if (response.points.length === 0) {
+                    this.citiesError = { kind: 'empty' }
+                } else {
+                    this.applyCities(response.points)
+                }
+            })
+        } catch (error) {
+            runInAction(() => {
+                this.citiesError = toRequestError(error)
             })
         } finally {
             runInAction(() => {
-                if (request === this.citiesRequest) {
-                    this.isLoadingCities = false
-                }
+                this.isLoadingCities = false
             })
         }
     }
 
+    private applyCities(points: DeliveryPoint[]) {
+        const fromCity = points.find(({ id }) => id === this.fromCity?.id) ?? null
+        const toCity = points.find(({ id }) => id === this.toCity?.id) ?? null
+
+        if (!fromCity || !toCity || !isSamePoint(this.fromCity, fromCity) || !isSamePoint(this.toCity, toCity)) {
+            this.resetCalculation()
+        }
+
+        this.cities = points
+        this.fromCity = fromCity
+        this.toCity = toCity
+    }
+
     fetchPackageTypes = async () => {
-        const response = await apiClientV1.get('delivery/package/types').json<PackageTypesResponse>()
+        if (this.isLoadingPackageTypes) {
+            return
+        }
 
-        runInAction(() => {
-            this.packageTypes = response.packages
+        this.isLoadingPackageTypes = true
+        this.packageTypesError = null
 
-            // After a reload the cities and tariffs are restored from localStorage: show the package they were
-            // calculated for too, instead of «Выберите размер» next to a calculation that has one.
-            const calculatedPackage = this.visiblePackages.find(({ id }) => id === this.calculatedPackageId)
+        try {
+            const response = await apiClientV1.get('delivery/package/types').json<PackageTypesResponse>()
 
-            if (this.calculatedPackageId && !calculatedPackage) {
-                this.resetCalculation()
-            } else if (!this.packageType && calculatedPackage) {
-                this.packageType = calculatedPackage
-
-                if (this.calculationError?.kind === 'missingPackage') {
-                    this.calculationError = null
+            runInAction(() => {
+                if (!response.success) {
+                    this.packageTypesError = { kind: 'rejected', reason: getBackendReason(response) }
+                } else if (!Array.isArray(response.packages)) {
+                    this.packageTypesError = { kind: 'server' }
+                } else if (response.packages.length === 0) {
+                    this.packageTypesError = { kind: 'empty' }
+                } else {
+                    this.applyPackageTypes(response.packages)
                 }
+            })
+        } catch (error) {
+            runInAction(() => {
+                this.packageTypesError = toRequestError(error)
+            })
+        } finally {
+            runInAction(() => {
+                this.isLoadingPackageTypes = false
+            })
+        }
+    }
+
+    private applyPackageTypes(packages: PackageType[]) {
+        this.packageTypes = packages
+
+        // After a reload the cities and tariffs are restored from localStorage: show the package they were
+        // calculated for too, instead of «Выберите размер» next to a calculation that has one.
+        const calculatedPackage = this.visiblePackages.find(({ id }) => id === this.calculatedPackageId)
+
+        if (this.calculatedPackageId && !calculatedPackage) {
+            this.resetCalculation()
+        } else if (!this.packageType && calculatedPackage) {
+            this.packageType = calculatedPackage
+
+            if (this.calculationError?.kind === 'missingPackage') {
+                this.calculationError = null
             }
-        })
+        }
     }
 }

@@ -10,6 +10,8 @@ import { BrowserLikeRequest, jsonResponse } from '@/shared/tests/fetchStub'
 const envelope: PackageType = { id: 'envelope', name: 'Конверт', length: '42', width: '36', height: '5', weight: '2' }
 const boxM: PackageType = { id: 'box-m', name: 'Короб M', length: '33', width: '25', height: '15', weight: '5' }
 const bag: PackageType = { id: 'bag', name: 'Пакет', length: '40', width: '30', height: '5', weight: '1' }
+const moscow = { id: '1', name: 'Москва', latitude: 55.7558, longitude: 37.6173 }
+const stPetersburg = { id: '2', name: 'Санкт-Петербург', latitude: 59.9343, longitude: 30.3351 }
 const express: DeliveryOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 
 const packageTypesResponse = { success: true, reason: '', packages: [envelope, boxM] }
@@ -29,6 +31,8 @@ describe('DeliveryCalculatorStore.fetchPackageTypes', () => {
     })
 
     it('brings back the package of a restored calculation after a reload', async () => {
+        localStorage.setItem('fromCity', JSON.stringify(moscow))
+        localStorage.setItem('toCity', JSON.stringify(stPetersburg))
         localStorage.setItem('deliveryOptions', JSON.stringify([express]))
         localStorage.setItem('calculatedPackageId', 'box-m')
         const store = new DeliveryCalculatorStore()

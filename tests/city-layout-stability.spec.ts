@@ -6,7 +6,7 @@ const points = {
         { id: '1', name: 'Москва', latitude: 55.75, longitude: 37.61 },
         { id: '2', name: 'Санкт-Петербург', latitude: 59.93, longitude: 30.33 },
         { id: '3', name: 'Новосибирск', latitude: 55.03, longitude: 82.92 },
-        { id: '4', name: 'Томск', latitude: 56.48, longitude: 84.95 },
+        { id: '12', name: 'Томск', latitude: 56.48, longitude: 84.95 },
     ],
 }
 

@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
+import { seedDraft } from './referenceData'
 
 const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 const person = { lastName: 'Иванов', firstName: 'Иван', middleName: '', phone: '+7 999 123 45 67' }
@@ -18,16 +19,7 @@ const mobileViewports = [
     { name: '320px', size: { width: 320, height: 568 } },
 ]
 
-const seed = async (page: Page, draft: Record<string, unknown>) => {
-    await page.goto('/')
-    await page.evaluate(values => {
-        localStorage.clear()
-
-        for (const [key, value] of Object.entries(values)) {
-            localStorage.setItem(key, JSON.stringify(value))
-        }
-    }, draft)
-}
+const seed = seedDraft
 
 const continueButton = (page: Page) => page.getByRole('button', { name: 'Продолжить', exact: true })
 /** The fixed «Итого» panel of the checkout steps. */
