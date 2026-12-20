@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/utils'
 interface CitySelectSheetProps {
     sheetTitle: string
     placeholder: string
+    closeLabel: string
     cities: DeliveryPoint[]
     popularCities: PopularCity[]
     value: DeliveryPoint
@@ -18,6 +19,7 @@ interface CitySelectSheetProps {
 export function CitySelectSheet({
     sheetTitle,
     placeholder,
+    closeLabel,
     cities,
     popularCities,
     value,
@@ -77,7 +79,7 @@ export function CitySelectSheet({
                     <SheetClose asChild>
                         <Button
                             variant="wrapper"
-                            aria-label="Close"
+                            aria-label={closeLabel}
                             className="hover:bg-accent rounded-md bg-transparent p-1"
                         >
                             <X className="size-6" />

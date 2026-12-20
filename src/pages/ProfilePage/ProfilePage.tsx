@@ -1,7 +1,7 @@
 import { type ChangeEvent, type FormEvent, useId, useState } from 'react'
 import { Observer } from 'mobx-react-lite'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { useFieldErrors } from '@/components/checkout/useFieldErrors'
 import { Button } from '@/components/ui/button/Button'
@@ -12,53 +12,54 @@ import { getProfileErrors, isProfileValid, type ProfileErrors } from '@/shared/l
 import { formatPhoneInput } from '@/shared/lib/phone-mask'
 import { cn } from '@/shared/lib/utils'
 import type { RequestError } from '@/store/DeliveryCalculatorStore/requestError'
+import type { MessageId } from '@/app/i18n'
 
 type ProfileFieldName = keyof ProfileFields | 'phone'
 
 interface ProfileFieldConfig {
     name: ProfileFieldName
-    labelKey: string
+    labelKey: MessageId
     type: 'text' | 'tel' | 'email'
     desktopPlacement: string
-    placeholderKey?: string
+    placeholderKey?: MessageId
 }
 
 const PROFILE_FIELDS: ProfileFieldConfig[] = [
-    { name: 'lastname', labelKey: 'profile.lastName', type: 'text', desktopPlacement: 'lg:col-start-1 lg:row-start-1' },
+    { name: 'lastname', labelKey: 'person.lastName', type: 'text', desktopPlacement: 'lg:col-start-1 lg:row-start-1' },
     {
         name: 'firstname',
-        labelKey: 'profile.firstName',
+        labelKey: 'person.firstName',
         type: 'text',
         desktopPlacement: 'lg:col-start-1 lg:row-start-2',
     },
     {
         name: 'middlename',
-        labelKey: 'profile.middleName',
+        labelKey: 'person.middleName',
         type: 'text',
         desktopPlacement: 'lg:col-start-1 lg:row-start-3',
     },
-    { name: 'city', labelKey: 'profile.city', type: 'text', desktopPlacement: 'lg:col-start-2 lg:row-start-3' },
-    { name: 'phone', labelKey: 'profile.phone', type: 'tel', desktopPlacement: 'lg:col-start-2 lg:row-start-1' },
+    { name: 'city', labelKey: 'person.city', type: 'text', desktopPlacement: 'lg:col-start-2 lg:row-start-3' },
+    { name: 'phone', labelKey: 'person.phone', type: 'tel', desktopPlacement: 'lg:col-start-2 lg:row-start-1' },
     {
         name: 'email',
-        labelKey: 'profile.email',
+        labelKey: 'person.email',
         type: 'email',
         desktopPlacement: 'lg:col-start-2 lg:row-start-2',
-        placeholderKey: 'profile.emailPlaceholder',
+        placeholderKey: 'person.emailPlaceholder',
     },
 ]
 
-const FIELD_ERROR_KEYS: Record<keyof ProfileErrors, string> = {
-    lastname: 'recipient.invalidName',
-    firstname: 'recipient.invalidName',
-    middlename: 'recipient.invalidName',
-    email: 'profile.invalidEmail',
+const FIELD_ERROR_KEYS: Record<keyof ProfileErrors, MessageId> = {
+    lastname: 'person.invalidName',
+    firstname: 'person.invalidName',
+    middlename: 'person.invalidName',
+    email: 'person.invalidEmail',
 }
 
-const UPDATE_ERROR_KEYS: Record<RequestError['kind'], string> = {
-    rejected: 'profile.updateErrors.rejected',
-    server: 'profile.updateErrors.server',
-    network: 'profile.updateErrors.network',
+const UPDATE_ERROR_KEYS: Record<RequestError['kind'], MessageId> = {
+    rejected: 'profile.updateRejected',
+    server: 'profile.updateServerError',
+    network: 'common.networkError',
 }
 
 const isValidatedField = (field: ProfileFieldName): field is keyof ProfileErrors =>
@@ -71,7 +72,7 @@ export function ProfilePage() {
     const { formVersion } = profileRoute.useLoaderData()
     const { authStore } = useStore()
     const router = useRouter()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
     const fieldIdPrefix = useId()
     const { errors, validateAll, revalidateField, resetErrors } = useFieldErrors(getProfileErrors)
     const [shownFormVersion, setShownFormVersion] = useState(formVersion)
@@ -108,7 +109,7 @@ export function ProfilePage() {
 
     return (
         <section className="flex w-full flex-col lg:mt-10">
-            <h1 className="mb-8 text-2xl leading-8 font-bold lg:mb-6">{t('profile.title')}</h1>
+            <h1 className="mb-8 text-2xl leading-8 font-bold lg:mb-6">{formatMessage({ id: 'profile.title' })}</h1>
 
             <Observer>
                 {() => {
@@ -129,7 +130,7 @@ export function ProfilePage() {
                                                 htmlFor={fieldId}
                                                 className="text-foreground text-sm leading-5.5 font-medium"
                                             >
-                                                {t(field.labelKey)}
+                                                {formatMessage({ id: field.labelKey })}
                                             </label>
 
                                             {name === 'phone' ? (
@@ -146,7 +147,10 @@ export function ProfilePage() {
                                                     name={name}
                                                     type={field.type}
                                                     value={profileForm[name]}
-                                                    placeholder={field.placeholderKey && t(field.placeholderKey)}
+                                                    placeholder={
+                                                        field.placeholderKey &&
+                                                        formatMessage({ id: field.placeholderKey })
+                                                    }
                                                     onChange={handleChange(name)}
                                                     readOnly={isUpdatingProfile}
                                                     aria-invalid={error ? true : undefined}
@@ -156,7 +160,7 @@ export function ProfilePage() {
 
                                             {error && isValidatedField(name) && (
                                                 <p id={errorId} className="text-destructive text-sm">
-                                                    {t(FIELD_ERROR_KEYS[name])}
+                                                    {formatMessage({ id: FIELD_ERROR_KEYS[name] })}
                                                 </p>
                                             )}
                                         </div>
@@ -171,18 +175,20 @@ export function ProfilePage() {
                                 disabled={isUpdatingProfile}
                                 aria-busy={isUpdatingProfile}
                             >
-                                {isUpdatingProfile ? t('profile.updating') : t('profile.update')}
+                                {isUpdatingProfile
+                                    ? formatMessage({ id: 'profile.updating' })
+                                    : formatMessage({ id: 'profile.update' })}
                             </Button>
 
                             {profileUpdateError && (
                                 <p role="alert" className="text-destructive mt-4 text-sm">
-                                    {t(UPDATE_ERROR_KEYS[profileUpdateError.kind])}
+                                    {formatMessage({ id: UPDATE_ERROR_KEYS[profileUpdateError.kind] })}
                                 </p>
                             )}
 
                             {isProfileUpdated && (
                                 <p role="status" className="mt-4 text-sm">
-                                    {t('profile.updated')}
+                                    {formatMessage({ id: 'profile.updated' })}
                                 </p>
                             )}
                         </form>
@@ -194,21 +200,21 @@ export function ProfilePage() {
 }
 
 export function ProfilePagePending() {
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
 
     return (
         <section className="flex w-full flex-col lg:mt-10">
-            <h1 className="mb-8 text-2xl leading-8 font-bold lg:mb-6">{t('profile.title')}</h1>
+            <h1 className="mb-8 text-2xl leading-8 font-bold lg:mb-6">{formatMessage({ id: 'profile.title' })}</h1>
 
             <p role="status" className="text-muted-foreground text-sm">
-                {t('profile.loading')}
+                {formatMessage({ id: 'profile.loading' })}
             </p>
         </section>
     )
 }
 
 export function ProfilePageError() {
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
     const router = useRouter()
 
     const handleRetry = () => {
@@ -217,14 +223,14 @@ export function ProfilePageError() {
 
     return (
         <section className="flex w-full flex-col lg:mt-10">
-            <h1 className="mb-8 text-2xl leading-8 font-bold lg:mb-6">{t('profile.title')}</h1>
+            <h1 className="mb-8 text-2xl leading-8 font-bold lg:mb-6">{formatMessage({ id: 'profile.title' })}</h1>
 
             <p role="alert" className="text-destructive text-sm">
-                {t('profile.loadError')}
+                {formatMessage({ id: 'profile.loadError' })}
             </p>
 
             <Button type="button" size="large" className="mt-6 w-full lg:w-85.75" onClick={handleRetry}>
-                {t('profile.retry')}
+                {formatMessage({ id: 'common.retry' })}
             </Button>
         </section>
     )

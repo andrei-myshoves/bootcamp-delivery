@@ -20,7 +20,7 @@ export const Default: Story = {
                 <Button>Open sheet</Button>
             </SheetTrigger>
 
-            <SheetContent side="left">
+            <SheetContent side="left" closeLabel="Close">
                 <SheetHeader>
                     <SheetTitle>Title</SheetTitle>
                     <SheetDescription>Description</SheetDescription>
@@ -39,7 +39,7 @@ export const Right: Story = {
                 <Button>Open sheet</Button>
             </SheetTrigger>
 
-            <SheetContent side="right">
+            <SheetContent side="right" closeLabel="Close">
                 <SheetHeader>
                     <SheetTitle>Right sheet</SheetTitle>
                 </SheetHeader>

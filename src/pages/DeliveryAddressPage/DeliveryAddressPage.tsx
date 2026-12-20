@@ -2,7 +2,7 @@ import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
 import { type ChangeEvent, useId } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
 import { OrderSummaryCard, type OrderSummaryRow } from '@/components/checkout/OrderSummaryCard'
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button/Button'
 import { Checkbox } from '@/components/ui/checkbox/Checkbox'
 import { InfoTooltip } from '@/components/ui/info-tooltip/InfoTooltip'
 import { Input } from '@/components/ui/input/Input'
-import { getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
+import { CHECKOUT_TOTAL_STEPS, getAddressErrorMessages } from '@/components/checkout/checkoutSteps'
 import { useFieldErrors } from '@/components/checkout/useFieldErrors'
 import { useStore } from '@/hooks/useStore'
 import { getAddressErrors, isAddressValid, toApartmentInput } from '@/shared/lib/checkout-validation'
@@ -27,7 +27,7 @@ const getErrorId = (fieldId: string) => `${fieldId}-error`
 const DeliveryAddressPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
     const fieldIdPrefix = useId()
     const leaveAtDoorId = useId()
 
@@ -35,19 +35,22 @@ const DeliveryAddressPage = () => {
 
     const { deliveryAddress, leaveAtDoor } = deliveryCalculatorStore
     const baseSummaryRows = useOrderSummaryRows()
-    const errorMessages = getAddressErrorMessages(errors, t)
+    const errorMessages = getAddressErrorMessages(errors, formatMessage)
 
     const addressFields: { name: AddressField; label: string }[] = [
-        { name: 'street', label: t('pickupAddress.street') },
-        { name: 'house', label: t('pickupAddress.house') },
-        { name: 'apartment', label: t('pickupAddress.apartment') },
-        { name: 'courierNote', label: t('pickupAddress.courierNote') },
+        { name: 'street', label: formatMessage({ id: 'address.street' }) },
+        { name: 'house', label: formatMessage({ id: 'address.house' }) },
+        { name: 'apartment', label: formatMessage({ id: 'address.apartment' }) },
+        { name: 'courierNote', label: formatMessage({ id: 'address.courierNote' }) },
     ]
 
     const summaryRows: OrderSummaryRow[] = [...baseSummaryRows]
 
     if (leaveAtDoor) {
-        summaryRows.push({ label: t('deliveryAddress.note'), value: t('deliveryAddress.leaveAtDoor') })
+        summaryRows.push({
+            label: formatMessage({ id: 'address.note' }),
+            value: formatMessage({ id: 'address.leaveAtDoor' }),
+        })
     }
 
     const handleBack = () => {
@@ -89,22 +92,27 @@ const DeliveryAddressPage = () => {
                     variant="wrapper"
                     className="bg-transparent"
                     size="icon"
-                    aria-label={t('recipient.backAriaLabel')}
+                    aria-label={formatMessage({ id: 'common.back' })}
                     onClick={handleBack}
                 >
                     <ChevronLeft className="size-6" />
                 </Button>
 
-                <h1 className="text-2xl leading-8 font-bold">{t('deliveryAddress.title')}</h1>
+                <h1 className="text-2xl leading-8 font-bold">{formatMessage({ id: 'address.delivery' })}</h1>
             </div>
 
             <div className="lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_482px] lg:items-start lg:gap-4">
                 <div className="flex flex-col gap-4 lg:gap-6">
                     <CheckoutBreadcrumbs step={STEP} className="hidden lg:block" />
 
-                    <h1 className="hidden text-2xl leading-8 font-bold lg:block">{t('deliveryAddress.title')}</h1>
+                    <h1 className="hidden text-2xl leading-8 font-bold lg:block">
+                        {formatMessage({ id: 'address.delivery' })}
+                    </h1>
 
-                    <StepProgress label={t('deliveryAddress.step')} step={STEP} />
+                    <StepProgress
+                        label={formatMessage({ id: 'common.step' }, { step: STEP, total: CHECKOUT_TOTAL_STEPS })}
+                        step={STEP}
+                    />
 
                     <div className="flex flex-col gap-4 lg:max-w-85.5 lg:gap-6">
                         {addressFields.map(({ name, label }) => {
@@ -140,30 +148,34 @@ const DeliveryAddressPage = () => {
                             />
 
                             <label htmlFor={leaveAtDoorId} className="cursor-pointer text-base leading-6 font-medium">
-                                {t('deliveryAddress.leaveAtDoor')}
+                                {formatMessage({ id: 'address.leaveAtDoor' })}
                             </label>
 
                             <InfoTooltip
-                                title={t('deliveryAddress.contactlessTitle')}
-                                description={t('deliveryAddress.contactlessDescription')}
-                                triggerLabel={t('deliveryAddress.contactlessTriggerLabel')}
-                                closeLabel={t('deliveryAddress.contactlessCloseLabel')}
+                                title={formatMessage({ id: 'address.contactlessTitle' })}
+                                description={formatMessage({ id: 'address.contactlessDescription' })}
+                                triggerLabel={formatMessage({ id: 'address.contactlessTriggerLabel' })}
+                                closeLabel={formatMessage({ id: 'address.contactlessCloseLabel' })}
                             />
                         </div>
                     </div>
 
                     <div className="mt-4 flex w-full gap-4 lg:mt-0">
                         <Button variant="secondary" size="large" className="hidden flex-1 lg:flex" onClick={handleBack}>
-                            {t('recipient.back')}
+                            {formatMessage({ id: 'common.back' })}
                         </Button>
 
                         <Button variant="primary" size="large" className="flex-1" onClick={handleContinue}>
-                            {t('recipient.continue')}
+                            {formatMessage({ id: 'common.continue' })}
                         </Button>
                     </div>
                 </div>
 
-                <OrderSummaryCard title={t('recipient.order')} rows={summaryRows} className="hidden lg:flex" />
+                <OrderSummaryCard
+                    title={formatMessage({ id: 'order.summary' })}
+                    rows={summaryRows}
+                    className="hidden lg:flex"
+                />
             </div>
         </div>
     )

@@ -1,9 +1,8 @@
-import '@/app/i18n'
-
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { I18nProvider } from '@/app/providers/I18nProvider'
 import { StoreContext } from '@/app/providers/StoreProvider'
 import type { PlacedOrder } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 import { RootStore } from '@/store/RootStore'
@@ -41,7 +40,8 @@ const renderPage = (lastOrder: PlacedOrder | null) => {
     return render(
         <StoreContext value={store}>
             <OrderCreatedSuccessPage />
-        </StoreContext>
+        </StoreContext>,
+        { wrapper: I18nProvider }
     )
 }
 

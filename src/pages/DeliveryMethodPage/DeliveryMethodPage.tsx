@@ -2,9 +2,10 @@ import { observer } from 'mobx-react-lite'
 import { BusFront, Check, ChevronLeft, ChevronRight, Plane } from 'lucide-react'
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
+import { CHECKOUT_TOTAL_STEPS } from '@/components/checkout/checkoutSteps'
 import { StepProgress } from '@/components/checkout/StepProgress'
 import { Button } from '@/components/ui/button/Button'
 import { ReferralBanner } from '@/components/ui/referral-banner/ReferralBanner'
@@ -49,7 +50,7 @@ const sortExpressFirst = (options: DeliveryOption[]): DeliveryOption[] =>
 const DeliveryMethodPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
 
     const { deliveryOptions, selectedDeliveryOption } = deliveryCalculatorStore
     const sortedOptions = useMemo(() => sortExpressFirst(deliveryOptions), [deliveryOptions])
@@ -72,43 +73,49 @@ const DeliveryMethodPage = () => {
                     variant="wrapper"
                     className="bg-transparent"
                     size="icon"
-                    aria-label={t('recipient.backAriaLabel')}
+                    aria-label={formatMessage({ id: 'common.back' })}
                     onClick={handleBack}
                 >
                     <ChevronLeft className="size-6" />
                 </Button>
 
-                <h1 className="text-2xl leading-8 font-bold">{t('deliveryMethod.mobileTitle')}</h1>
+                <h1 className="text-2xl leading-8 font-bold">
+                    {formatMessage({ id: 'deliveryOption.shippingMethod' })}
+                </h1>
             </div>
 
             <div className="hidden lg:mt-10 lg:mb-6 lg:flex lg:flex-col lg:gap-6">
                 <CheckoutBreadcrumbs step={STEP} />
 
-                <h1 className="text-2xl leading-8 font-bold">{t('deliveryMethod.title')}</h1>
+                <h1 className="text-2xl leading-8 font-bold">{formatMessage({ id: 'deliveryOption.type' })}</h1>
             </div>
 
             <div className="mb-4">
-                <StepProgress label={t('deliveryMethod.step')} step={STEP} />
+                <StepProgress
+                    label={formatMessage({ id: 'common.step' }, { step: STEP, total: CHECKOUT_TOTAL_STEPS })}
+                    step={STEP}
+                />
             </div>
 
-            <ul aria-label={t('deliveryMethod.optionsAriaLabel')} className="flex flex-col gap-2">
+            <ul aria-label={formatMessage({ id: 'deliveryOption.listLabel' })} className="flex flex-col gap-2">
                 {sortedOptions.map(option => {
                     const isSelected = selectedDeliveryOption?.id === option.id
                     const TariffIcon = option.type === 'express' ? Plane : BusFront
-                    const days = t('deliveryMethod.days', { count: option.days })
-                    const ariaLabelKey = isSelected
-                        ? 'deliveryMethod.selectedOptionAriaLabel'
-                        : 'deliveryMethod.optionAriaLabel'
+                    const days = formatMessage({ id: 'deliveryOption.days' }, { days: option.days })
+                    const ariaLabelKey = isSelected ? 'deliveryOption.selectedLabel' : 'deliveryOption.label'
 
                     return (
                         <li key={option.id}>
                             <button
                                 type="button"
-                                aria-label={t(ariaLabelKey, {
-                                    name: option.name,
-                                    price: formatPrice(option.price),
-                                    days,
-                                })}
+                                aria-label={formatMessage(
+                                    { id: ariaLabelKey },
+                                    {
+                                        name: option.name,
+                                        price: formatPrice(option.price),
+                                        days,
+                                    }
+                                )}
                                 onClick={() => handleChoose(option)}
                                 className={cn(
                                     'border-border-hard bg-background flex w-full items-center gap-2 rounded-3xl border p-4 text-left transition-colors',
@@ -130,7 +137,7 @@ const DeliveryMethodPage = () => {
                                         {isSelected && (
                                             <span className="text-foreground flex items-center gap-1 font-medium">
                                                 <Check className="size-4" aria-hidden />
-                                                {t('deliveryMethod.selected')}
+                                                {formatMessage({ id: 'deliveryOption.selected' })}
                                             </span>
                                         )}
                                     </span>
@@ -144,8 +151,8 @@ const DeliveryMethodPage = () => {
             </ul>
 
             <ReferralBanner
-                title={t('referralBanner.giftDelivery')}
-                subtitle={t('referralBanner.thirdDelivery')}
+                title={formatMessage({ id: 'promo.giftDelivery' })}
+                subtitle={formatMessage({ id: 'promo.thirdDeliveryFree' })}
                 images={referralImages}
                 className="mt-2 h-28 lg:h-37"
                 imageClassName="right-4 bottom-0 h-full"

@@ -38,12 +38,12 @@ describe('formatAddress', () => {
 describe('formatAddress with a city', () => {
     const address = { street: 'Новорогожская', house: '24', apartment: '17', courierNote: '' }
 
-    it('prefixes the city', () => {
-        expect(formatAddress(address, 'Москва')).toBe('г. Москва, Новорогожская, 24, 17')
+    it('puts the labelled city first', () => {
+        expect(formatAddress(address, 'г. Москва')).toBe('г. Москва, Новорогожская, 24, 17')
     })
 
     it('does not show a lone city for an empty address', () => {
-        expect(formatAddress({ street: '', house: '', apartment: '', courierNote: '' }, 'Москва')).toBe('')
+        expect(formatAddress({ street: '', house: '', apartment: '', courierNote: '' }, 'г. Москва')).toBe('')
     })
 })
 

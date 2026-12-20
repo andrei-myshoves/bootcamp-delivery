@@ -35,6 +35,7 @@ describe('CitySelectSheet', () => {
             <CitySelectSheet
                 sheetTitle="Город отправления"
                 placeholder="Выберите город"
+                closeLabel="Закрыть"
                 cities={cities}
                 popularCities={popularCities}
                 value={cities[0]}
@@ -57,6 +58,7 @@ describe('CitySelectSheet', () => {
             <CitySelectSheet
                 sheetTitle="Город отправления"
                 placeholder="Выберите город"
+                closeLabel="Закрыть"
                 cities={cities}
                 popularCities={popularCities}
                 value={cities[0]}
@@ -78,6 +80,7 @@ describe('CitySelectSheet', () => {
             <CitySelectSheet
                 sheetTitle="Город отправления"
                 placeholder="Выберите город"
+                closeLabel="Закрыть"
                 cities={cities}
                 popularCities={popularCities}
                 value={cities[0]}
@@ -102,6 +105,7 @@ describe('CitySelectSheet', () => {
             <CitySelectSheet
                 sheetTitle="Город отправления"
                 placeholder="Выберите город"
+                closeLabel="Закрыть"
                 cities={cities}
                 popularCities={popularCities}
                 value={cities[0]}
@@ -122,6 +126,7 @@ describe('CitySelectSheet', () => {
             <CitySelectSheet
                 sheetTitle="Город отправления"
                 placeholder="Выберите город"
+                closeLabel="Закрыть"
                 cities={[]}
                 popularCities={[
                     { name: 'Санкт-Петербург', city: cities[1] },
