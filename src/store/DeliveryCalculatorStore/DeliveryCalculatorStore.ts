@@ -1,17 +1,9 @@
-import { makeAutoObservable, runInAction } from 'mobx'
+import { makeAutoObservable, reaction, runInAction } from 'mobx'
 import { createDeliveryOrder } from '@/shared/api/ky/entities/delivery-order.api'
 import { apiClientV1 } from '@/shared/api/ky/instance'
 
 import { createOrderDto } from './createOrderDto'
-import {
-    isDeliveryOption,
-    isDeliveryPoint,
-    isPlacedOrder,
-    readStoredJson,
-    toAddressData,
-    toDeliveryOptions,
-    toRecipientData,
-} from './storedDraft'
+import { getBrowserStorage, readDraft, toStoredValues, writeDraftChanges } from './storedDraft'
 import { getBackendReason, type OrderSubmitError, type RequestError, toRequestError } from './requestError'
 import {
     type AddressData,
@@ -20,7 +12,6 @@ import {
     type DeliveryOption,
     type DeliveryPoint,
     type DeliveryPointsResponse,
-    isPayer,
     type PackageType,
     type PackageTypesResponse,
     type Payer,
@@ -68,32 +59,6 @@ const DEFAULT_FROM_CITY: DeliveryPoint = {
     longitude: 0,
 }
 
-const DELIVERY_OPTIONS_LS_KEY = 'deliveryOptions'
-const SELECTED_DELIVERY_OPTION_LS_KEY = 'selectedDeliveryOption'
-const RECIPIENT_LS_KEY = 'recipient'
-const SENDER_LS_KEY = 'sender'
-const PICKUP_ADDRESS_LS_KEY = 'pickupAddress'
-const DELIVERY_ADDRESS_LS_KEY = 'deliveryAddress'
-const LEAVE_AT_DOOR_LS_KEY = 'leaveAtDoor'
-const PAYER_LS_KEY = 'payer'
-const FROM_CITY_LS_KEY = 'fromCity'
-const TO_CITY_LS_KEY = 'toCity'
-const CALCULATED_PACKAGE_ID_LS_KEY = 'calculatedPackageId'
-const LAST_ORDER_LS_KEY = 'lastOrder'
-
-/** Checkout keys removed once an order is created; the cities chosen in the calculator are kept. */
-const ORDER_DRAFT_LS_KEYS = [
-    DELIVERY_OPTIONS_LS_KEY,
-    SELECTED_DELIVERY_OPTION_LS_KEY,
-    CALCULATED_PACKAGE_ID_LS_KEY,
-    RECIPIENT_LS_KEY,
-    SENDER_LS_KEY,
-    PICKUP_ADDRESS_LS_KEY,
-    DELIVERY_ADDRESS_LS_KEY,
-    LEAVE_AT_DOOR_LS_KEY,
-    PAYER_LS_KEY,
-]
-
 const DEFAULT_TO_CITY: DeliveryPoint = {
     id: '2',
     name: 'Санкт-Петербург',
@@ -111,12 +76,12 @@ export class DeliveryCalculatorStore {
     packageTypes: PackageType[] = []
     packageType: PackageType | null = null
     selectedDeliveryOption: DeliveryOption | null = null
-    deliveryOptions: DeliveryOption[] = toDeliveryOptions(readStoredJson(DELIVERY_OPTIONS_LS_KEY)) ?? []
+    deliveryOptions: DeliveryOption[] = []
     /**
      * Id of the package the current tariffs were calculated for: the order's `packageId`.
      * After a reload it also brings back the calculator's package once the package types are loaded.
      */
-    calculatedPackageId: string | null = localStorage.getItem(CALCULATED_PACKAGE_ID_LS_KEY)
+    calculatedPackageId: string | null = null
     isCalculating = false
     /**
      * Number of the current calculation. It changes whenever the tariffs stop matching the inputs (a new calculation
@@ -138,59 +103,46 @@ export class DeliveryCalculatorStore {
     orderSubmitError: OrderSubmitError | null = null
     lastOrder: PlacedOrder | null = null
 
-    constructor() {
-        makeAutoObservable(this)
+    private readonly storage: Storage | null
 
-        // Every saved value is checked before use (see storedDraft): a broken or foreign one is treated as absent.
-        const savedFromCity = readStoredJson(FROM_CITY_LS_KEY)
-        const savedToCity = readStoredJson(TO_CITY_LS_KEY)
+    constructor(storage: Storage | null = getBrowserStorage()) {
+        this.storage = storage
 
-        if (isDeliveryPoint(savedFromCity)) {
-            this.fromCity = savedFromCity
-        }
+        const draft = readDraft(storage)
 
-        if (isDeliveryPoint(savedToCity)) {
-            this.toCity = savedToCity
-        }
+        this.fromCity = draft.fromCity ?? DEFAULT_FROM_CITY
+        this.toCity = draft.toCity ?? DEFAULT_TO_CITY
+        this.deliveryOptions = draft.deliveryOptions
+        this.selectedDeliveryOption = draft.selectedDeliveryOption
+        this.calculatedPackageId = draft.calculatedPackageId
+        this.recipient = draft.recipient ?? EMPTY_PERSON
+        this.sender = draft.sender ?? EMPTY_PERSON
+        this.pickupAddress = draft.pickupAddress ?? EMPTY_ADDRESS
+        this.deliveryAddress = draft.deliveryAddress ?? EMPTY_ADDRESS
+        this.leaveAtDoor = draft.leaveAtDoor
+        this.payer = draft.payer ?? DEFAULT_PAYER
+        this.lastOrder = draft.lastOrder
 
-        const savedLastOrder = readStoredJson(LAST_ORDER_LS_KEY)
+        makeAutoObservable<this, 'storage'>(this, { storage: false })
 
-        if (isPlacedOrder(savedLastOrder)) {
-            this.lastOrder = savedLastOrder
-        }
-
-        const savedOption = readStoredJson(SELECTED_DELIVERY_OPTION_LS_KEY)
-
-        // A chosen tariff is restored only together with the tariffs it was chosen from.
-        if (isDeliveryOption(savedOption) && this.deliveryOptions.some(option => option.id === savedOption.id)) {
-            this.selectedDeliveryOption = savedOption
-        }
-
-        // The tariffs were calculated for the saved route: when a saved city cannot be read, they no longer match it.
-        const isRouteUnreadable =
-            (localStorage.getItem(FROM_CITY_LS_KEY) !== null && !isDeliveryPoint(savedFromCity)) ||
-            (localStorage.getItem(TO_CITY_LS_KEY) !== null && !isDeliveryPoint(savedToCity))
-
-        if (isRouteUnreadable) {
-            this.resetCalculation()
-        }
-
-        this.recipient = toRecipientData(readStoredJson(RECIPIENT_LS_KEY)) ?? EMPTY_PERSON
-        this.sender = toRecipientData(readStoredJson(SENDER_LS_KEY)) ?? EMPTY_PERSON
-        this.pickupAddress = toAddressData(readStoredJson(PICKUP_ADDRESS_LS_KEY)) ?? EMPTY_ADDRESS
-        this.deliveryAddress = toAddressData(readStoredJson(DELIVERY_ADDRESS_LS_KEY)) ?? EMPTY_ADDRESS
-
-        const savedLeaveAtDoor = readStoredJson(LEAVE_AT_DOOR_LS_KEY)
-
-        if (typeof savedLeaveAtDoor === 'boolean') {
-            this.leaveAtDoor = savedLeaveAtDoor
-        }
-
-        const savedPayer = localStorage.getItem(PAYER_LS_KEY)
-
-        if (isPayer(savedPayer)) {
-            this.payer = savedPayer
-        }
+        reaction(
+            () =>
+                toStoredValues({
+                    fromCity: this.fromCity,
+                    toCity: this.toCity,
+                    deliveryOptions: this.deliveryOptions,
+                    selectedDeliveryOption: this.selectedDeliveryOption,
+                    calculatedPackageId: this.calculatedPackageId,
+                    recipient: this.recipient,
+                    sender: this.sender,
+                    pickupAddress: this.pickupAddress,
+                    deliveryAddress: this.deliveryAddress,
+                    leaveAtDoor: this.leaveAtDoor,
+                    payer: this.payer === DEFAULT_PAYER ? null : this.payer,
+                    lastOrder: this.lastOrder,
+                }),
+            (next, previous) => writeDraftChanges(this.storage, previous, next)
+        )
     }
 
     private preparePopularCities(names: string[]): PopularCity[] {
@@ -225,7 +177,6 @@ export class DeliveryCalculatorStore {
         }
 
         this.fromCity = city
-        localStorage.setItem(FROM_CITY_LS_KEY, JSON.stringify(city))
     }
 
     selectToCity = (city: DeliveryPoint) => {
@@ -234,7 +185,6 @@ export class DeliveryCalculatorStore {
         }
 
         this.toCity = city
-        localStorage.setItem(TO_CITY_LS_KEY, JSON.stringify(city))
     }
 
     selectPackageType = (packageType: PackageType) => {
@@ -247,12 +197,10 @@ export class DeliveryCalculatorStore {
 
     setRecipient = (data: RecipientData) => {
         this.recipient = data
-        localStorage.setItem(RECIPIENT_LS_KEY, JSON.stringify(data))
     }
 
     setSender = (data: RecipientData) => {
         this.sender = data
-        localStorage.setItem(SENDER_LS_KEY, JSON.stringify(data))
     }
 
     /**
@@ -267,27 +215,22 @@ export class DeliveryCalculatorStore {
         }
 
         this.selectedDeliveryOption = currentOption
-        localStorage.setItem(SELECTED_DELIVERY_OPTION_LS_KEY, JSON.stringify(currentOption))
 
         return true
     }
     setPickupAddress = (data: AddressData) => {
         this.pickupAddress = data
-        localStorage.setItem(PICKUP_ADDRESS_LS_KEY, JSON.stringify(data))
     }
     setDeliveryAddress = (data: AddressData) => {
         this.deliveryAddress = data
-        localStorage.setItem(DELIVERY_ADDRESS_LS_KEY, JSON.stringify(data))
     }
 
     setLeaveAtDoor = (value: boolean) => {
         this.leaveAtDoor = value
-        localStorage.setItem(LEAVE_AT_DOOR_LS_KEY, JSON.stringify(value))
     }
 
     setPayer = (value: Payer) => {
         this.payer = value
-        localStorage.setItem(PAYER_LS_KEY, value)
     }
 
     /**
@@ -356,8 +299,6 @@ export class DeliveryCalculatorStore {
             runInAction(() => {
                 this.deliveryOptions = response.options
                 this.calculatedPackageId = packageId
-                localStorage.setItem(DELIVERY_OPTIONS_LS_KEY, JSON.stringify(response.options))
-                localStorage.setItem(CALCULATED_PACKAGE_ID_LS_KEY, packageId)
             })
 
             return true
@@ -451,7 +392,6 @@ export class DeliveryCalculatorStore {
 
             runInAction(() => {
                 this.lastOrder = placedOrder
-                localStorage.setItem(LAST_ORDER_LS_KEY, JSON.stringify(placedOrder))
                 this.clearOrderDraft()
             })
 
@@ -487,9 +427,6 @@ export class DeliveryCalculatorStore {
         this.selectedDeliveryOption = null
         this.calculatedPackageId = null
         this.calculationError = null
-        localStorage.removeItem(DELIVERY_OPTIONS_LS_KEY)
-        localStorage.removeItem(SELECTED_DELIVERY_OPTION_LS_KEY)
-        localStorage.removeItem(CALCULATED_PACKAGE_ID_LS_KEY)
     }
 
     /** Starts the next order from scratch: removes the checkout data, keeps the cities. */
@@ -501,10 +438,6 @@ export class DeliveryCalculatorStore {
         this.deliveryAddress = EMPTY_ADDRESS
         this.leaveAtDoor = false
         this.payer = DEFAULT_PAYER
-
-        for (const key of ORDER_DRAFT_LS_KEYS) {
-            localStorage.removeItem(key)
-        }
     }
 
     fetchCities = async () => {

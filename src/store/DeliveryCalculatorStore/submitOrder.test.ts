@@ -106,7 +106,17 @@ describe('DeliveryCalculatorStore.submitOrder', () => {
         expect(store.leaveAtDoor).toBe(false)
         expect(store.payer).toBe('receiver')
 
-        for (const key of ['selectedDeliveryOption', 'calculatedPackageId', 'recipient', 'sender', 'pickupAddress']) {
+        for (const key of [
+            'deliveryOptions',
+            'selectedDeliveryOption',
+            'calculatedPackageId',
+            'recipient',
+            'sender',
+            'pickupAddress',
+            'deliveryAddress',
+            'leaveAtDoor',
+            'payer',
+        ]) {
             expect(localStorage.getItem(key)).toBeNull()
         }
 

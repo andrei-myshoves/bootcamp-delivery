@@ -116,6 +116,7 @@ describe('HomePage', () => {
     it('does not move on without a package even when tariffs of an earlier calculation are stored', async () => {
         const user = userEvent.setup()
         localStorage.setItem('deliveryOptions', JSON.stringify(calculated.options))
+        localStorage.setItem('calculatedPackageId', 'no-longer-offered')
         stubApi(fetchMock, [])
         renderPage()
 

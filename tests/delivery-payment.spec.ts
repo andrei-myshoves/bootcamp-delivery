@@ -6,6 +6,7 @@ const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспр�
 const checkoutDraft = {
     deliveryOptions: [expressOption],
     selectedDeliveryOption: expressOption,
+    calculatedPackageId: 'envelope',
     recipient: { lastName: 'Климов', firstName: 'Алексей', middleName: 'Алексеевич', phone: '+7 999 999 99 99' },
     sender: { lastName: 'Иванов', firstName: 'Иван', middleName: 'Иванович', phone: '+7 999 123 45 67' },
     pickupAddress: { street: 'Новорогожская', house: '24', apartment: '17', courierNote: '' },
