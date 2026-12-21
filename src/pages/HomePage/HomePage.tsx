@@ -76,8 +76,8 @@ const HomePage = () => {
     // A package size is required: without it there is nothing to calculate, so the action is unavailable.
     const isCalculateDisabled = !packageType || !confirmedRoute || isCalculating
     const calculationErrorMessage = calculationError && getCalculationErrorMessage(calculationError, formatMessage)
-    const fromPopularCities = resolvePopularCities(FROM_POPULAR_CITIES, cities, isLoadingCities)
-    const toPopularCities = resolvePopularCities(TO_POPULAR_CITIES, cities, isLoadingCities)
+    const fromPopularCities = resolvePopularCities(FROM_POPULAR_CITIES, cities, isLoadingCities, formatMessage)
+    const toPopularCities = resolvePopularCities(TO_POPULAR_CITIES, cities, isLoadingCities, formatMessage)
     const referenceDataErrorMessages = [
         citiesError &&
             getReferenceDataErrorMessage(
