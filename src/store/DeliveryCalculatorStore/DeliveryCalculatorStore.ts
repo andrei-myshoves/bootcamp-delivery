@@ -28,12 +28,8 @@ import {
 export type {
     DeliveryPoint,
     PopularCity,
-    DeliveryPointsResponse,
     PackageType,
-    PackageTypesResponse,
-    DeliveryCalculationRequest,
     DeliveryOption,
-    DeliveryCalculationResponse,
     RecipientData,
     AddressData,
     Payer,

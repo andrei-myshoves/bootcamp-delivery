@@ -13,13 +13,13 @@ import { clearSessionToken, readSessionToken, saveSessionToken } from '@/shared/
 import { formatPhoneInput, toApiPhone } from '@/shared/lib/phone-mask'
 import { type RequestError, toRequestError } from '@/store/DeliveryCalculatorStore/requestError'
 
-export interface SentOtp {
+interface SentOtp {
     phone: string
     retryDelay: number
     sentAt: number
 }
 
-export type SessionStatus = 'unknown' | 'checking' | 'authenticated' | 'anonymous' | 'unconfirmed'
+type SessionStatus = 'unknown' | 'checking' | 'authenticated' | 'anonymous' | 'unconfirmed'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -27,7 +27,7 @@ const OPTIONAL_USER_FIELDS = ['firstname', 'middlename', 'lastname', 'email', 'c
 
 const SESSION_REJECTED_STATUSES = new Set([401, 403])
 
-export const toUser = (value: unknown): User | null => {
+const toUser = (value: unknown): User | null => {
     if (!isRecord(value) || typeof value._id !== 'string' || !value._id || typeof value.phone !== 'string') {
         return null
     }
@@ -45,15 +45,17 @@ export const toUser = (value: unknown): User | null => {
     return user
 }
 
-export const toOtpCodeInput = (value: string): string => value.replace(/\D/g, '')
+const toOtpCodeInput = (value: string): string => value.replace(/\D/g, '')
 
-export const toProfileFields = (user: User): ProfileFields => ({
+const toProfileFields = (user: User): ProfileFields => ({
     firstname: user.firstname ?? '',
     middlename: user.middlename ?? '',
     lastname: user.lastname ?? '',
     email: user.email ?? '',
     city: user.city ?? '',
 })
+
+const EMPTY_PROFILE_FORM: ProfileFields = { firstname: '', middlename: '', lastname: '', email: '', city: '' }
 
 const trimProfileFields = (fields: ProfileFields): ProfileFields => ({
     firstname: fields.firstname.trim(),
@@ -76,7 +78,7 @@ export class AuthStore {
     user: User | null = null
     sessionStatus: SessionStatus = 'unknown'
 
-    profileForm: ProfileFields = { firstname: '', middlename: '', lastname: '', email: '', city: '' }
+    profileForm: ProfileFields = EMPTY_PROFILE_FORM
     isUpdatingProfile = false
     profileUpdateError: RequestError | null = null
     isProfileUpdated = false
@@ -302,6 +304,19 @@ export class AuthStore {
                 this.isUpdatingProfile = false
             })
         }
+    }
+
+    signOut = () => {
+        this.endSession()
+        this.sessionCheck = Promise.resolve()
+        this.phone = ''
+        this.otpRequestError = null
+        this.sentOtp = null
+        this.code = ''
+        this.confirmOtpError = null
+        this.profileForm = EMPTY_PROFILE_FORM
+        this.profileUpdateError = null
+        this.isProfileUpdated = false
     }
 
     restoreSession = (): Promise<void> => {

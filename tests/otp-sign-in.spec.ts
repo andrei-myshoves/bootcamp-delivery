@@ -103,7 +103,7 @@ for (const { name, size, codeLabel, phoneButton, fontSize } of viewports) {
             )
             expect(overflow).toBe(0)
             await expect(page.locator('footer')).toHaveCount(0)
-            await expect(page.getByRole('button', { name: 'Выйти' })).toHaveCount(0)
+            await expect(page.locator('header')).toHaveCount(0)
 
             await code.pressSequentially('345231')
             await signInButton(page).click()

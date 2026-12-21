@@ -208,6 +208,25 @@ describe('AuthStore profile update', () => {
         expect(store.isUpdatingProfile).toBe(false)
     })
 
+    it('does not bring the user back when a save finishes after signing out', async () => {
+        signIn()
+        let finish: () => void = () => {}
+        fetchMock.mockReturnValueOnce(
+            new Promise<void>(resolve => (finish = resolve)).then(() =>
+                jsonResponse({ success: true, user: { ...user, city: 'Томск' } })
+            )
+        )
+
+        const update = store.updateProfile()
+        store.signOut()
+        finish()
+
+        await expect(update).resolves.toBe(false)
+        expect(store.user).toBeNull()
+        expect(store.isAuthenticated).toBe(false)
+        expect(store.isProfileUpdated).toBe(false)
+    })
+
     it('counts every refill of the form, so the page can start it afresh', () => {
         const first = store.resetProfileForm(user)
         const second = store.resetProfileForm(user)

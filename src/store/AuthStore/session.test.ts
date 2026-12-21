@@ -388,6 +388,75 @@ describe('AuthStore sign-in and session', () => {
         })
     })
 
+    describe('signOut', () => {
+        const signInWithCode = async () => {
+            await requestCode()
+            store.setCode('345231')
+            answer(() => jsonResponse(signedIn))
+            await store.confirmOtp()
+            store.resetProfileForm(user)
+            sent.length = 0
+            fetchMock.mockClear()
+        }
+
+        it('ends the session: drops the token, the user, the profile form and the sign-in input', async () => {
+            await signInWithCode()
+
+            store.signOut()
+
+            expect(localStorage.getItem('sessionToken')).toBeNull()
+            expect(store.user).toBeNull()
+            expect(store.sessionStatus).toBe('anonymous')
+            expect(store.isAuthenticated).toBe(false)
+            expect(store.profileForm).toEqual({ firstname: '', middlename: '', lastname: '', email: '', city: '' })
+            expect(store.phone).toBe('')
+            expect(store.code).toBe('')
+            expect(store.sentOtp).toBeNull()
+            expect(sent).toEqual([])
+        })
+
+        it('does not restore the ended session, neither now nor after the app is reloaded', async () => {
+            await signInWithCode()
+            store.signOut()
+
+            await store.restoreSession()
+            const reloaded = new AuthStore()
+            await reloaded.restoreSession()
+
+            expect(store.sessionStatus).toBe('anonymous')
+            expect(reloaded.sessionStatus).toBe('anonymous')
+            expect(reloaded.user).toBeNull()
+            expect(fetchMock).not.toHaveBeenCalled()
+        })
+
+        it('keeps the user signed out when a session check started before it answers later', async () => {
+            localStorage.setItem('sessionToken', 'session-token')
+            let finish: () => void = () => {}
+            fetchMock.mockReturnValueOnce(
+                new Promise<void>(resolve => (finish = resolve)).then(() => jsonResponse({ success: true, user }))
+            )
+
+            const check = store.restoreSession()
+            store.signOut()
+            finish()
+            await check
+
+            expect(store.sessionStatus).toBe('anonymous')
+            expect(store.user).toBeNull()
+            expect(localStorage.getItem('sessionToken')).toBeNull()
+        })
+
+        it('can be repeated without changing the signed-out state', async () => {
+            await signInWithCode()
+
+            store.signOut()
+            store.signOut()
+
+            expect(store.sessionStatus).toBe('anonymous')
+            expect(store.user).toBeNull()
+        })
+    })
+
     describe('isSentOtpActive', () => {
         it('is true only for the same number until the delay is over', async () => {
             await requestCode()
