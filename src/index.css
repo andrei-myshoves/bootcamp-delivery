@@ -28,6 +28,16 @@ button {
     cursor: pointer;
 }
 
+/*
+ * The mobile «Итого» panel of the checkout steps is fixed to the bottom. When the browser scrolls a focused field
+ * into view (a tap, Tab, the keyboard opening), it keeps the field above the panel instead of behind it.
+ */
+html:has([data-checkout-footer]) {
+    @variant max-lg {
+        scroll-padding-bottom: calc(var(--checkout-footer-height) + --spacing(4));
+    }
+}
+
 body {
     position: relative;
     min-height: 100svh;
@@ -99,6 +109,9 @@ body {
     --color-input-placeholder: #b7b7b7;
     --z-referral-banner-content: 10;
     --z-footer: 50;
+
+    /* Mobile «Итого» panel of the checkout steps: 16 + 40 (total row) + 8 + 54 (step question) + 16. */
+    --checkout-footer-height: 8.375rem;
     --z-referral-banner-image-back: 0;
     --z-referral-banner-image-middle: 2;
     --z-referral-banner-image-front: 3;

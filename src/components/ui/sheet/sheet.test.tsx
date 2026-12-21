@@ -12,7 +12,7 @@ describe('Sheet', () => {
             <Sheet>
                 <SheetTrigger>Open</SheetTrigger>
 
-                <SheetContent>
+                <SheetContent closeLabel="Close">
                     <SheetTitle>Sheet title</SheetTitle>
                 </SheetContent>
             </Sheet>
@@ -30,7 +30,7 @@ describe('Sheet', () => {
 
         render(
             <Sheet defaultOpen>
-                <SheetContent>
+                <SheetContent closeLabel="Close">
                     <SheetTitle>Sheet title</SheetTitle>
                 </SheetContent>
             </Sheet>

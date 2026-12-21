@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getBackendReason } from './orderSubmitError'
+import { getBackendReason } from './requestError'
 
 describe('getBackendReason', () => {
     it('reads the reason of DeliverResponse', () => {

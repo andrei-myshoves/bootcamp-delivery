@@ -35,7 +35,6 @@ function SelectTrigger({
                 'aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-invalid:ring-3',
                 'data-placeholder:text-muted-foreground',
 
-                // default
                 'data-[size=default]:w-fit',
                 'data-[size=default]:h-8',
                 'data-[size=default]:rounded-lg',
@@ -43,11 +42,9 @@ function SelectTrigger({
                 'data-[size=default]:pr-2',
                 'data-[size=default]:pl-2.5',
 
-                // sm
                 'data-[size=sm]:h-7',
                 'data-[size=sm]:rounded-[min(var(--radius-md),10px)]',
 
-                // form
                 'data-[size=form]:w-full',
                 'data-[size=form]:h-13',
                 'data-[size=form]:rounded-full',

@@ -81,9 +81,11 @@ describe('DeliveryCalculatorStore', () => {
         store.packageTypes = packages
     })
 
-    it('has default cities', () => {
-        expect(store.fromCity.name).toBe('Москва')
-        expect(store.toCity.name).toBe('Санкт-Петербург')
+    it('has no cities before the backend list arrives', () => {
+        const fresh = new DeliveryCalculatorStore()
+
+        expect(fresh.fromCity).toBeNull()
+        expect(fresh.toCity).toBeNull()
     })
 
     it('selects departure city', () => {
@@ -102,14 +104,6 @@ describe('DeliveryCalculatorStore', () => {
         store.selectPackageType(packages[1])
 
         expect(store.packageType).toEqual(packages[1])
-    })
-
-    it('returns popular departure cities', () => {
-        expect(store.fromPopularCities.map(city => city.name)).toEqual(['Санкт-Петербург', 'Новосибирск'])
-    })
-
-    it('returns popular destination cities', () => {
-        expect(store.toPopularCities.map(city => city.name)).toEqual(['Москва', 'Новосибирск'])
     })
 
     it('excludes bag and pallet from visible packages', () => {

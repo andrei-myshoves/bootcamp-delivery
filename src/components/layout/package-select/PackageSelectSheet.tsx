@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { useIntl } from 'react-intl'
 import { cn } from '@/shared/lib/utils'
 
 import { Sheet, SheetContent } from '@/components/ui/sheet/sheet'
@@ -30,21 +31,16 @@ const initialExactSize = {
     weight: '',
 }
 
-const sizeModeOptions = [
-    {
-        value: 'approximate',
-        label: 'Примерные',
-    },
-    {
-        value: 'exact',
-        label: 'Точные',
-    },
-]
-
 export function PackageSelectSheet({ packages, value, onChange, images }: PackageSelectSheetProps) {
     const [open, setOpen] = useState(false)
     const [sizeMode, setSizeMode] = useState('approximate')
     const [exactSize, setExactSize] = useState(initialExactSize)
+    const { formatMessage } = useIntl()
+
+    const sizeModeOptions = [
+        { value: 'approximate', label: formatMessage({ id: 'calculator.approximateSize' }) },
+        { value: 'exact', label: formatMessage({ id: 'calculator.exactSize' }) },
+    ]
 
     const handleSelect = (packageItem: PackageSelectItem) => {
         onChange(packageItem)
@@ -59,7 +55,7 @@ export function PackageSelectSheet({ packages, value, onChange, images }: Packag
                 className="border-input bg-background flex h-13 w-full items-center justify-between rounded-full border px-3 py-3.5"
             >
                 <span className={value ? 'text-foreground' : 'text-muted-foreground'}>
-                    {value?.name ?? 'Выберите размер'}
+                    {value?.name ?? formatMessage({ id: 'calculator.selectSize' })}
                 </span>
 
                 <ChevronDown className="text-muted-foreground size-5" />
@@ -72,7 +68,9 @@ export function PackageSelectSheet({ packages, value, onChange, images }: Packag
                 className="rounded-t-2xl px-3.5 pt-4 lg:rounded-none"
             >
                 <div className="pb-4">
-                    <h2 className="mb-3 ml-2 text-2xl font-bold lg:hidden">Размер посылки</h2>
+                    <h2 className="mb-3 ml-2 text-2xl font-bold lg:hidden">
+                        {formatMessage({ id: 'calculator.size' })}
+                    </h2>
 
                     <ButtonsGroup
                         value={sizeMode}
@@ -99,7 +97,14 @@ export function PackageSelectSheet({ packages, value, onChange, images }: Packag
                                             <span className="mb-1 text-2xl font-bold">{packageType.name}</span>
 
                                             <span className="text-muted-foreground text-sm">
-                                                {packageType.length}x{packageType.width}x{packageType.height} см
+                                                {formatMessage(
+                                                    { id: 'calculator.dimensions' },
+                                                    {
+                                                        length: packageType.length,
+                                                        width: packageType.width,
+                                                        height: packageType.height,
+                                                    }
+                                                )}
                                             </span>
                                         </div>
                                     </div>
@@ -117,32 +122,32 @@ export function PackageSelectSheet({ packages, value, onChange, images }: Packag
                         <div className="space-y-2">
                             <Input
                                 inputSize="large"
-                                label="Длина"
-                                placeholder="см"
+                                label={formatMessage({ id: 'calculator.length' })}
+                                placeholder={formatMessage({ id: 'calculator.centimeters' })}
                                 type="number"
                                 value={exactSize.length}
                                 onChange={event => setExactSize(prev => ({ ...prev, length: event.target.value }))}
                             />
                             <Input
                                 inputSize="large"
-                                label="Ширина"
-                                placeholder="см"
+                                label={formatMessage({ id: 'calculator.width' })}
+                                placeholder={formatMessage({ id: 'calculator.centimeters' })}
                                 type="number"
                                 value={exactSize.width}
                                 onChange={event => setExactSize(prev => ({ ...prev, width: event.target.value }))}
                             />
                             <Input
                                 inputSize="large"
-                                label="Высота"
-                                placeholder="см"
+                                label={formatMessage({ id: 'calculator.height' })}
+                                placeholder={formatMessage({ id: 'calculator.centimeters' })}
                                 type="number"
                                 value={exactSize.height}
                                 onChange={event => setExactSize(prev => ({ ...prev, height: event.target.value }))}
                             />
                             <Input
                                 inputSize="large"
-                                label="Вес"
-                                placeholder="кг"
+                                label={formatMessage({ id: 'calculator.weight' })}
+                                placeholder={formatMessage({ id: 'calculator.kilograms' })}
                                 type="number"
                                 value={exactSize.weight}
                                 onChange={event => setExactSize(prev => ({ ...prev, weight: event.target.value }))}

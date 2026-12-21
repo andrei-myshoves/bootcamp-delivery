@@ -2,7 +2,7 @@ import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
 import { useId } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
 import { PAYER_LABEL_KEYS } from '@/components/checkout/checkoutSteps'
@@ -12,14 +12,14 @@ import { useOrderSummaryRows } from '@/components/checkout/useOrderSummaryRows'
 import { Button } from '@/components/ui/button/Button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group/RadioGroup'
 import { useStore } from '@/hooks/useStore'
-import { isPayer, PAYERS } from '@/store/DeliveryCalculatorStore'
+import { isPayer, PAYERS } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 const STEP = 6
 
 const DeliveryPaymentPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
     const fieldIdPrefix = useId()
     const whoPaysId = useId()
 
@@ -44,20 +44,19 @@ const DeliveryPaymentPage = () => {
     }
 
     return (
-        // pb-14 keeps the last controls above the fixed mobile footer, which is taller than the layout's bottom padding.
-        <div className="w-full pb-14 lg:pb-0">
+        <div className="w-full">
             <div className="mb-6 flex items-center gap-4 lg:hidden">
                 <Button
                     variant="wrapper"
                     className="bg-transparent"
                     size="icon"
-                    aria-label={t('recipient.backAriaLabel')}
+                    aria-label={formatMessage({ id: 'common.back' })}
                     onClick={handleBack}
                 >
                     <ChevronLeft className="size-6" />
                 </Button>
 
-                <h1 className="text-2xl leading-8 font-bold">{t('deliveryPayment.title')}</h1>
+                <h1 className="text-2xl leading-8 font-bold">{formatMessage({ id: 'order.payment' })}</h1>
             </div>
 
             <div className="lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_482px] lg:gap-4">
@@ -66,12 +65,14 @@ const DeliveryPaymentPage = () => {
                     <div className="flex flex-col gap-4 lg:gap-6">
                         <CheckoutBreadcrumbs step={STEP} className="hidden lg:block" />
 
-                        <h1 className="hidden text-2xl leading-8 font-bold lg:block">{t('deliveryPayment.title')}</h1>
+                        <h1 className="hidden text-2xl leading-8 font-bold lg:block">
+                            {formatMessage({ id: 'order.payment' })}
+                        </h1>
 
-                        <StepProgress label={t('deliveryPayment.step')} step={STEP} />
+                        <StepProgress step={STEP} />
 
                         <p id={whoPaysId} className="text-lg leading-6.5">
-                            {t('deliveryPayment.whoPays')}
+                            {formatMessage({ id: 'order.payer' })}
                         </p>
 
                         <RadioGroup
@@ -91,7 +92,7 @@ const DeliveryPaymentPage = () => {
                                             htmlFor={optionId}
                                             className="cursor-pointer text-base leading-6 font-medium"
                                         >
-                                            {t(PAYER_LABEL_KEYS[value])}
+                                            {formatMessage({ id: PAYER_LABEL_KEYS[value] })}
                                         </label>
                                     </div>
                                 )
@@ -101,17 +102,17 @@ const DeliveryPaymentPage = () => {
 
                     <div className="mt-4 flex w-full gap-4 lg:mt-0">
                         <Button variant="secondary" size="large" className="hidden flex-1 lg:flex" onClick={handleBack}>
-                            {t('recipient.back')}
+                            {formatMessage({ id: 'common.back' })}
                         </Button>
 
                         <Button variant="primary" size="large" className="flex-1" onClick={handleContinue}>
-                            {t('recipient.continue')}
+                            {formatMessage({ id: 'common.continue' })}
                         </Button>
                     </div>
                 </div>
 
                 <OrderSummaryCard
-                    title={t('recipient.order')}
+                    title={formatMessage({ id: 'order.summary' })}
                     rows={summaryRows}
                     className="hidden lg:flex lg:self-start"
                 />

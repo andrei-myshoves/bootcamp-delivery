@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ComponentWrapper } from '@/shared/tests/ComponentWrapper'
@@ -8,8 +9,17 @@ vi.mock('./Logo', () => ({
     Logo: () => <div>Logo</div>,
 }))
 
+vi.mock('@tanstack/react-router', async importOriginal => ({
+    ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+    Link: ({ to, children, ...props }: { to: string; children: ReactNode }) => (
+        <a href={to} {...props}>
+            {children}
+        </a>
+    ),
+}))
+
 describe('Header', () => {
-    it('renders history and profile buttons', () => {
+    it('renders the history button and the profile link', () => {
         render(
             <ComponentWrapper>
                 <Header />
@@ -18,20 +28,20 @@ describe('Header', () => {
 
         expect(
             screen.getByRole('button', {
-                name: 'History',
+                name: 'История',
                 hidden: true,
             })
         ).toBeInTheDocument()
 
         expect(
-            screen.getByRole('button', {
-                name: 'Profile',
+            screen.getByRole('link', {
+                name: 'Профиль',
                 hidden: true,
             })
-        ).toBeInTheDocument()
+        ).toHaveAttribute('href', '/profile')
     })
 
-    it('renders logout button', () => {
+    it('renders the logout button named by its visible text', () => {
         render(
             <ComponentWrapper>
                 <Header />
@@ -39,7 +49,7 @@ describe('Header', () => {
         )
         expect(
             screen.getByRole('button', {
-                name: 'Logout',
+                name: 'Выйти',
             })
         ).toBeInTheDocument()
     })

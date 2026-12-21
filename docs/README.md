@@ -20,7 +20,7 @@
 
 ### Internationalization:
 
-- i18next
+- react-intl (FormatJS)
 
 ### UI
 

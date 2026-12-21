@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 
 import { Calculator, History, User } from 'lucide-react'
@@ -9,27 +9,24 @@ import { formatPrice } from '@/shared/lib/order-format'
 import { cn } from '@/shared/lib/utils'
 import { useStore } from '@/hooks/useStore'
 
+import { CHECKOUT_STEP_TITLE_KEYS } from './checkoutFooter'
+
 interface FooterProps {
     className?: string
 }
 
-/** Pages without any mobile footer (Figma: «Способ отправки», «Проверка данных» and «Заявка отправлена»). */
-const PATHS_WITHOUT_FOOTER = new Set(['/deliverymethod', '/order-review', '/order-success'])
+const PATHS_WITHOUT_FOOTER = new Set([
+    '/deliverymethod',
+    '/order-review',
+    '/order-success',
+    '/sign-in',
+    '/sign-in/code',
+])
 
-/** «от 250 ₽» placeholder from Figma, shown until a tariff is selected; prices are in kopecks. */
 const FALLBACK_TOTAL_IN_KOPECKS = 25_000
 
-/** Checkout steps that show the mobile «Итого» panel, mapped to the i18n key of their step question. */
-const CHECKOUT_STEP_TITLE_KEYS: Partial<Record<string, string>> = {
-    '/recipient': 'footer.stepRecipient',
-    '/sender': 'footer.stepSender',
-    '/pickup-address': 'footer.stepPickupAddress',
-    '/delivery-address': 'footer.stepDeliveryAddress',
-    '/delivery-payment': 'footer.stepDeliveryPayment',
-}
-
 export function Footer({ className }: FooterProps) {
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
     const { pathname } = useLocation()
     const navigate = useNavigate()
     const { deliveryCalculatorStore } = useStore()
@@ -42,7 +39,7 @@ export function Footer({ className }: FooterProps) {
                 label: (
                     <>
                         <Calculator size={20} />
-                        <span>{t('footer.calculate')}</span>
+                        <span>{formatMessage({ id: 'navigation.calculate' })}</span>
                     </>
                 ),
             },
@@ -52,7 +49,7 @@ export function Footer({ className }: FooterProps) {
                 label: (
                     <>
                         <History size={20} />
-                        <span>{t('footer.history')}</span>
+                        <span>{formatMessage({ id: 'navigation.history' })}</span>
                     </>
                 ),
             },
@@ -62,12 +59,12 @@ export function Footer({ className }: FooterProps) {
                 label: (
                     <>
                         <User size={20} />
-                        <span>{t('footer.profile')}</span>
+                        <span>{formatMessage({ id: 'navigation.profile' })}</span>
                     </>
                 ),
             },
         ],
-        [t]
+        [formatMessage]
     )
 
     if (PATHS_WITHOUT_FOOTER.has(pathname)) {
@@ -79,14 +76,17 @@ export function Footer({ className }: FooterProps) {
     if (stepTitleKey) {
         const totalPrice = deliveryCalculatorStore.selectedDeliveryOption?.price ?? FALLBACK_TOTAL_IN_KOPECKS
 
-        const stepTitle = t(stepTitleKey)
+        const stepTitle = formatMessage({ id: stepTitleKey })
 
         return (
-            <footer className={cn('fixed inset-x-0 bottom-0 z-(--z-footer) lg:hidden', className)}>
-                <div className="rounded-t-[20px] bg-[#FBFBFB] p-4 shadow-[0_-1px_47.3px_rgba(0,0,0,0.06)]">
+            // Layout reserves --checkout-footer-height under the page content, so «Продолжить» can always be scrolled
+            // clear of the panel; index.css (data-checkout-footer) keeps a field above it when the browser scrolls a
+            // focused field into view. The panel never hides on focus: a reappearing panel would swallow the tap.
+            <footer data-checkout-footer className={cn('fixed inset-x-0 bottom-0 z-(--z-footer) lg:hidden', className)}>
+                <div className="min-h-(--checkout-footer-height) rounded-t-[20px] bg-[#FBFBFB] p-4 shadow-[0_-1px_47.3px_rgba(0,0,0,0.06)]">
                     <div className="flex items-center justify-between text-2xl leading-10 font-medium">
-                        <span>{t('footer.total')}</span>
-                        <span>{t('footer.totalFrom', { price: formatPrice(totalPrice) })}</span>
+                        <span>{formatMessage({ id: 'common.total' })}</span>
+                        <span>{formatMessage({ id: 'common.priceFrom' }, { price: formatPrice(totalPrice) })}</span>
                     </div>
 
                     <div className="mt-2 flex h-13.5 items-center justify-center rounded-full bg-[#F3F3F3] text-sm">

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { observer } from 'mobx-react-lite'
 import { ChevronLeft } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { CheckoutBreadcrumbs } from '@/components/checkout/CheckoutBreadcrumbs'
 import { OrderReviewDetails } from '@/components/checkout/OrderReviewDetails'
@@ -18,17 +18,17 @@ const STEP = 7
 const OrderReviewPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
 
     const { isSubmittingOrder, orderSubmitError } = deliveryCalculatorStore
     const summaryRows = useOrderSummaryRows({ includePayer: true })
-    const errorMessage = orderSubmitError && getOrderSubmitErrorMessage(orderSubmitError, t)
+    const errorMessage = orderSubmitError && getOrderSubmitErrorMessage(orderSubmitError, formatMessage)
 
     // An error belongs to this visit: leaving the step clears it.
     useEffect(() => deliveryCalculatorStore.resetOrderSubmitError, [deliveryCalculatorStore])
     const price = deliveryCalculatorStore.selectedDeliveryOption?.price
     // The route guard guarantees a selected tariff; the fallback only covers an unexpected empty store.
-    const totalValue = price === undefined ? t('recipient.notSelected') : formatPrice(price)
+    const totalValue = price === undefined ? formatMessage({ id: 'common.notSelected' }) : formatPrice(price)
 
     const handleBack = () => {
         void navigate({ to: '/delivery-payment' })
@@ -54,29 +54,31 @@ const OrderReviewPage = () => {
                     variant="wrapper"
                     className="bg-transparent"
                     size="icon"
-                    aria-label={t('recipient.backAriaLabel')}
+                    aria-label={formatMessage({ id: 'common.back' })}
                     onClick={handleBack}
                     disabled={isSubmittingOrder}
                 >
                     <ChevronLeft className="size-6" />
                 </Button>
 
-                <h1 className="text-2xl leading-8 font-bold">{t('orderReview.title')}</h1>
+                <h1 className="text-2xl leading-8 font-bold">{formatMessage({ id: 'order.review' })}</h1>
             </div>
 
             <div className="flex flex-col gap-4 lg:mt-10 lg:gap-6">
                 <CheckoutBreadcrumbs step={STEP} className="hidden lg:block" />
 
-                <h1 className="hidden text-2xl leading-8 font-bold lg:block">{t('orderReview.title')}</h1>
+                <h1 className="hidden text-2xl leading-8 font-bold lg:block">
+                    {formatMessage({ id: 'order.review' })}
+                </h1>
 
-                <StepProgress label={t('orderReview.step')} step={STEP} />
+                <StepProgress step={STEP} />
 
                 <OrderReviewDetails
-                    title={t('recipient.order')}
+                    title={formatMessage({ id: 'order.summary' })}
                     rows={summaryRows}
-                    totalLabel={t('orderReview.total')}
+                    totalLabel={formatMessage({ id: 'common.total' })}
                     totalValue={totalValue}
-                    editLabel={t('orderReview.edit')}
+                    editLabel={formatMessage({ id: 'order.edit' })}
                     onEdit={handleEdit}
                     disabled={isSubmittingOrder}
                 />
@@ -95,7 +97,7 @@ const OrderReviewPage = () => {
                         onClick={handleBack}
                         disabled={isSubmittingOrder}
                     >
-                        {t('recipient.back')}
+                        {formatMessage({ id: 'common.back' })}
                     </Button>
 
                     <Button
@@ -105,7 +107,9 @@ const OrderReviewPage = () => {
                         disabled={isSubmittingOrder}
                         aria-busy={isSubmittingOrder}
                     >
-                        {isSubmittingOrder ? t('orderReview.submitting') : t('recipient.continue')}
+                        {isSubmittingOrder
+                            ? formatMessage({ id: 'order.submitting' })
+                            : formatMessage({ id: 'common.continue' })}
                     </Button>
                 </div>
             </div>
