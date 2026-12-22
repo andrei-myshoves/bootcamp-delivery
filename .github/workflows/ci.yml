@@ -6,6 +6,9 @@ on:
             - dev
             - main
 
+permissions:
+    contents: read
+
 jobs:
     checks:
         runs-on: ubuntu-latest
@@ -18,23 +21,10 @@ jobs:
               uses: actions/setup-node@v4
               with:
                   node-version: 22
-
-            - name: Debug npm environment
-              run: |
-                  node -v
-                  npm -v
-                  npm config list
-                  npm config get install-strategy
-                  npm config get package-lock
+                  cache: npm
 
             - name: Install dependencies
-              run: |
-                  npm ci --loglevel verbose
-
-            - name: Debug installed dependencies
-              run: |
-                  npm ls @emnapi/runtime || true
-                  npm ls @emnapi/core || true
+              run: npm ci
 
             - name: Run ESLint
               run: npm run lint
@@ -44,6 +34,9 @@ jobs:
 
             - name: Check Prettier formatting
               run: npm run format:check
+
+            - name: Run unit and component tests
+              run: npm test -- --run
 
             - name: Build project
               run: npm run build
@@ -81,3 +74,39 @@ jobs:
                       .storybook/screenshots/.diffs
                       .storybook/screenshots/report
                   if-no-files-found: ignore
+
+    docker:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@v3
+
+            - name: Build Docker image
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  load: true
+                  push: false
+                  tags: bootcamp-delivery:ci
+                  cache-from: type=gha
+                  cache-to: type=gha,mode=max
+
+            - name: Start container
+              run: docker run -d --name delivery -p 8080:8080 bootcamp-delivery:ci
+
+            - name: Smoke test the container
+              run: sh docker/smoke-test.sh http://127.0.0.1:8080
+
+            - name: Check the API proxy
+              continue-on-error: true
+              timeout-minutes: 2
+              run: sh docker/smoke-test.sh http://127.0.0.1:8080 api
+
+            - name: Show container logs
+              if: always()
+              run: docker logs delivery
