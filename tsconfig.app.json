@@ -25,12 +25,9 @@
         "noUnusedParameters": true,
         "noFallthroughCasesInSwitch": true,
 
-        "baseUrl": ".",
         "paths": {
-            "@/*": ["src/*"],
-            "@root/*": ["./*"]
-        },
-        "ignoreDeprecations": "6.0"
+            "@/*": ["./src/*"]
+        }
     },
 
     "include": ["src", "tests"]
