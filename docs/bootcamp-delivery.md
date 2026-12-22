@@ -7,21 +7,11 @@
 - [Макет (Figma)](https://www.figma.com/design/dTtlKirZNUvr9POVt2lcRA/Juniors-Bootcamp-UI-kit?node-id=40001233-3&p=f&t=yS76mJsfqSj7y66T-0)
 - [API](https://juniorsbootcamp.ru/api/rest/deliverys)
 
----
+Документ описывает план учебного проекта. Пункты недели 1 и таблица «Требования к качеству» обновлены под фактически выбранные инструменты, исходная редакция плана — в коммите `ed4a538` (файл `docs/bootkemp-delivery.md`). Чеклист спринта — шаблон для каждой фичи, а не отчёт о выполнении.
 
-## Стек технологий
-
-| Категория               | Инструменты                                                                                                                                                                                                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Основа**              | TypeScript, Vite, React 19                                                                                                                                                                                                                                                                                          |
-| **Стили и UI**          | Tailwind CSS 4, shadcn (Radix UI, class-variance-authority), lucide-react                                                                                                                                                                                                                                           |
-| **Состояние и роутинг** | MobX (`mobx-react-lite`): сторы в `src/store/` (`RootStore`, `AuthStore`, `DeliveryCalculatorStore`); TanStack Router — файловые маршруты в `src/routes/`, доступ к шагам проверяется в `beforeLoad`                                                                                                                |
-| **Сеть**                | ky: клиенты `apiClientV1` (префикс `/api/v1`) и `authorizedApiClientV1` (хук `beforeRequest` добавляет токен сессии) в `src/shared/api/ky/instance.ts`, обёртки запросов — в `src/shared/api/ky/entities/`, расчёт и справочники запрашиваются из `DeliveryCalculatorStore`; в dev Vite проксирует `/api` на бэкенд |
-| **i18n**                | react-intl (FormatJS): словарь `src/app/i18n.ts` + ESLint-правило `formatjs/no-literal-string-in-jsx` против текста в JSX без перевода                                                                                                                                                                              |
-| **Качество кода**       | Prettier, ESLint, Stylelint                                                                                                                                                                                                                                                                                         |
-| **CI/CD**               | GitHub Actions: проверки в PR, деплой собранного `dist` на сервер                                                                                                                                                                                                                                                   |
-| **Документация UI**     | Storybook + скриншотные тесты (Vitest Browser Mode + Playwright, эталоны снимаются в Docker)                                                                                                                                                                                                                        |
-| **Тестирование**        | Vitest + React Testing Library (unit и компоненты), Playwright (e2e)                                                                                                                                                                                                                                                |
+- Фактический ход работ и отличия от плана — [plan-and-results.md](plan-and-results.md).
+- Стек технологий — [README](../README.md#стек-технологий).
+- Текущий процесс веток, CI и деплоя — [ci-cd.md](ci-cd.md).
 
 ---
 
@@ -49,7 +39,7 @@
 - [x] Storybook — витрина компонентов
 - [x] Vitest + React Testing Library — unit- и компонентные тесты рядом с кодом (`src/**/*.test.ts(x)`), запуск `npm test -- --run`
 - [x] Playwright — e2e-сценарии в `tests/*.spec.ts`, запуск `npm run test:e2e`
-- [x] Скриншотные тесты Storybook в Docker — `npm run test:visual`, подробности в [README](../README.md)
+- [x] Скриншотные тесты Storybook в Docker — `npm run test:visual`, подробности в [visual-tests.md](visual-tests.md)
 - [x] TanStack Router — 2–3 страницы и переходы между ними, файловые маршруты в `src/routes/`
 - [x] react-intl + ESLint против «голого» текста в JSX
 - [x] shadcn + Tailwind — разобраться, зачем каждый инструмент
@@ -93,7 +83,7 @@ feature/*  →  dev  →  main
 | Утилиты      | Vitest (unit)                  |
 | Фича целиком | Playwright (e2e)               |
 
-Команды: `npm test` — Vitest в watch-режиме, `npm test -- --run` — однократный прогон, `npm run test:e2e` — Playwright, `npm run test:visual` — скриншотные тесты в Docker (подробности в [README](../README.md)).
+Команды: `npm test` — Vitest в watch-режиме, `npm test -- --run` — однократный прогон, `npm run test:e2e` — Playwright, `npm run test:visual` — скриншотные тесты в Docker (подробности в [visual-tests.md](visual-tests.md)).
 
 Тесты можно вынести в отдельный PR после фичи, но **в `main` без тестов не мержим** — в прод только с покрытием.
 
@@ -130,18 +120,3 @@ _Краткое описание UI каждой фичи — дописать �
 ## Техно-неделя (Docker)
 
 В середине курса: зачем нужен Docker, как встроить контейнеры в процесс деплоя.
-
----
-
-## Состояние проекта
-
-### Сделано
-
-- Фичи 1–7: главная, расчёт стоимости, формы оформления, оплата и создание заказа, результат оплаты, авторизация по OTP, профиль.
-- Инфраструктура недели 1: TanStack Router, MobX, react-intl с ESLint-правилом, обёртка над ky, Storybook со скриншотными тестами, Vitest и Playwright, CI и деплой через GitHub Actions.
-
-### Ещё не сделано
-
-- Деплой в Docker-контейнерах: сейчас Docker используется только для скриншотных тестов, а деплой копирует собранный `dist` на сервер.
-- Фичи 8 и 9: список отправлений, детали и отмена отправления.
-- Unit-тесты не запускаются в CI, а скриншотные тесты в CI не блокируют сборку.
