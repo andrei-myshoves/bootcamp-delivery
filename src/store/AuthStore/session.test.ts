@@ -389,6 +389,158 @@ describe('AuthStore sign-in and session', () => {
     })
 
     describe('signOut', () => {
+        const deferredAnswer = (body: unknown, status = 200) => {
+            let finish: () => void = () => {}
+            fetchMock.mockReturnValueOnce(
+                new Promise<void>(resolve => (finish = resolve)).then(() => jsonResponse(body, status))
+            )
+
+            return () => finish()
+        }
+
+        const startConfirming = async (body: unknown, status = 200) => {
+            const calls = fetchMock.mock.calls.length
+            const finish = deferredAnswer(body, status)
+            const confirming = store.confirmOtp()
+            await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(calls + 1))
+
+            return { confirming, finish }
+        }
+
+        it('drops a sign-in answer that arrives after signing out', async () => {
+            await requestCode()
+            store.setCode('345231')
+            const { confirming, finish } = await startConfirming(signedIn)
+
+            store.signOut()
+
+            expect(store.isConfirmingOtp).toBe(false)
+
+            finish()
+
+            await expect(confirming).resolves.toBe(false)
+            expect(store.isAuthenticated).toBe(false)
+            expect(store.sessionStatus).toBe('anonymous')
+            expect(store.user).toBeNull()
+            expect(localStorage.getItem('sessionToken')).toBeNull()
+            expect(store.isConfirmingOtp).toBe(false)
+        })
+
+        it('does not show the error of a sign-in started before signing out, even for the same code', async () => {
+            await requestCode()
+            store.setCode('345231')
+            const { confirming, finish } = await startConfirming({ success: false, reason: 'Неверный код' })
+
+            store.signOut()
+            store.setCode('345231')
+            finish()
+
+            await expect(confirming).resolves.toBe(false)
+            expect(store.confirmOtpError).toBeNull()
+        })
+
+        it('lets a new sign-in finish undisturbed by the late answer of the one before signing out', async () => {
+            await requestCode()
+            store.setCode('345231')
+            const previous = await startConfirming({ ...signedIn, token: 'old-token' })
+            store.signOut()
+
+            await requestCode()
+            store.setCode('345231')
+            const current = await startConfirming(signedIn)
+
+            previous.finish()
+
+            await expect(previous.confirming).resolves.toBe(false)
+            expect(store.isConfirmingOtp).toBe(true)
+            expect(store.isAuthenticated).toBe(false)
+            expect(localStorage.getItem('sessionToken')).toBeNull()
+
+            current.finish()
+
+            await expect(current.confirming).resolves.toBe(true)
+            expect(store.isConfirmingOtp).toBe(false)
+            expect(store.isAuthenticated).toBe(true)
+            expect(store.user).toEqual(user)
+            expect(localStorage.getItem('sessionToken')).toBe('session-token')
+        })
+
+        it('drops a code request answer that arrives after signing out and keeps a newer request in flight', async () => {
+            store.setPhone('+7 913 123 45 67')
+            const finishPrevious = deferredAnswer({ success: true, retryDelay: 120000 }, 201)
+            const previous = store.requestOtp()
+            await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+
+            store.signOut()
+
+            expect(store.isRequestingOtp).toBe(false)
+
+            store.setPhone('+7 913 123 45 67')
+            const finishCurrent = deferredAnswer({ success: true, retryDelay: 60000 }, 201)
+            const current = store.requestOtp()
+            await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+
+            finishPrevious()
+
+            await expect(previous).resolves.toBe(false)
+            expect(store.sentOtp).toBeNull()
+            expect(store.isRequestingOtp).toBe(true)
+
+            finishCurrent()
+
+            await expect(current).resolves.toBe(true)
+            expect(store.sentOtp?.retryDelay).toBe(60000)
+            expect(store.isRequestingOtp).toBe(false)
+        })
+
+        it.each([
+            ['a rejection', { message: 'Unauthorized' }, 401],
+            ['a server error', {}, 500],
+            ['the previous user', { success: true, user: { ...user, firstname: 'Пётр' } }, 200],
+        ])(
+            'does not let a session check from before signing out answer with %s into a new session',
+            async (_case, body, status) => {
+                localStorage.setItem('sessionToken', 'session-token')
+                const finishCheck = deferredAnswer(body, status)
+                const check = store.restoreSession()
+                await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+                store.signOut()
+
+                await requestCode()
+                store.setCode('345231')
+                answer(() => jsonResponse(signedIn))
+                await expect(store.confirmOtp()).resolves.toBe(true)
+
+                finishCheck()
+                await check
+
+                expect(store.isAuthenticated).toBe(true)
+                expect(store.sessionStatus).toBe('authenticated')
+                expect(store.user).toEqual(user)
+                expect(localStorage.getItem('sessionToken')).toBe('session-token')
+            }
+        )
+
+        it('does not show the network error of a code request started before signing out', async () => {
+            store.setPhone('+7 913 123 45 67')
+            let fail: () => void = () => {}
+            fetchMock.mockReturnValueOnce(
+                new Promise<void>(resolve => (fail = resolve)).then(() =>
+                    Promise.reject(new TypeError('Failed to fetch'))
+                )
+            )
+            const previous = store.requestOtp()
+            await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+
+            store.signOut()
+            store.setPhone('+7 913 123 45 67')
+            fail()
+
+            await expect(previous).resolves.toBe(false)
+            expect(store.otpRequestError).toBeNull()
+            expect(store.isRequestingOtp).toBe(false)
+        })
+
         const signInWithCode = async () => {
             await requestCode()
             store.setCode('345231')

@@ -84,6 +84,7 @@ export class AuthStore {
     isProfileUpdated = false
     profileFormVersion = 0
     private sessionCheck: Promise<void> | null = null
+    private sessionGeneration = 0
 
     constructor() {
         makeAutoObservable(this)
@@ -135,6 +136,9 @@ export class AuthStore {
             return false
         }
 
+        const generation = this.sessionGeneration
+        const isCurrentSession = () => this.sessionGeneration === generation
+
         this.isRequestingOtp = true
         this.otpRequestError = null
 
@@ -143,7 +147,7 @@ export class AuthStore {
             const { retryDelay } = response
 
             return runInAction(() => {
-                if (toApiPhone(this.phone) !== phone) {
+                if (!isCurrentSession() || toApiPhone(this.phone) !== phone) {
                     return false
                 }
 
@@ -166,7 +170,7 @@ export class AuthStore {
             })
         } catch (error) {
             runInAction(() => {
-                if (toApiPhone(this.phone) === phone) {
+                if (isCurrentSession() && toApiPhone(this.phone) === phone) {
                     this.otpRequestError = toRequestError(error)
                 }
             })
@@ -174,7 +178,9 @@ export class AuthStore {
             return false
         } finally {
             runInAction(() => {
-                this.isRequestingOtp = false
+                if (isCurrentSession()) {
+                    this.isRequestingOtp = false
+                }
             })
         }
     }
@@ -194,6 +200,9 @@ export class AuthStore {
             return false
         }
 
+        const generation = this.sessionGeneration
+        const isCurrentSession = () => this.sessionGeneration === generation
+
         this.isConfirmingOtp = true
         this.confirmOtpError = null
 
@@ -203,6 +212,10 @@ export class AuthStore {
             const user = toUser(response.user)
 
             return runInAction(() => {
+                if (!isCurrentSession()) {
+                    return false
+                }
+
                 if (response.success && typeof token === 'string' && token.trim() && user) {
                     this.startSession(token, user)
 
@@ -219,7 +232,7 @@ export class AuthStore {
             })
         } catch (error) {
             runInAction(() => {
-                if (this.code === code) {
+                if (isCurrentSession() && this.code === code) {
                     this.confirmOtpError = toRequestError(error)
                 }
             })
@@ -227,7 +240,9 @@ export class AuthStore {
             return false
         } finally {
             runInAction(() => {
-                this.isConfirmingOtp = false
+                if (isCurrentSession()) {
+                    this.isConfirmingOtp = false
+                }
             })
         }
     }
@@ -256,7 +271,9 @@ export class AuthStore {
 
         const profile = trimProfileFields(this.profileForm)
         const token = readSessionToken()
-        const isSameSession = () => readSessionToken() === token && this.user?._id === user._id
+        const generation = this.sessionGeneration
+        const isSameSession = () =>
+            this.sessionGeneration === generation && readSessionToken() === token && this.user?._id === user._id
 
         this.isUpdatingProfile = true
         this.profileUpdateError = null
@@ -301,14 +318,20 @@ export class AuthStore {
             return false
         } finally {
             runInAction(() => {
-                this.isUpdatingProfile = false
+                if (this.sessionGeneration === generation) {
+                    this.isUpdatingProfile = false
+                }
             })
         }
     }
 
     signOut = () => {
+        this.sessionGeneration += 1
         this.endSession()
         this.sessionCheck = Promise.resolve()
+        this.isRequestingOtp = false
+        this.isConfirmingOtp = false
+        this.isUpdatingProfile = false
         this.phone = ''
         this.otpRequestError = null
         this.sentOtp = null
@@ -340,6 +363,9 @@ export class AuthStore {
             return
         }
 
+        const generation = this.sessionGeneration
+        const isCheckedSession = () => this.sessionGeneration === generation && readSessionToken() === token
+
         runInAction(() => {
             this.sessionStatus = 'checking'
         })
@@ -349,7 +375,7 @@ export class AuthStore {
             const user = toUser(response.user)
 
             runInAction(() => {
-                if (readSessionToken() !== token) {
+                if (!isCheckedSession()) {
                     return
                 }
 
@@ -364,7 +390,7 @@ export class AuthStore {
             })
         } catch (error) {
             runInAction(() => {
-                if (readSessionToken() !== token) {
+                if (!isCheckedSession()) {
                     return
                 }
 

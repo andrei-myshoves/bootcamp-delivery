@@ -219,12 +219,68 @@ describe('AuthStore profile update', () => {
 
         const update = store.updateProfile()
         store.signOut()
+
+        expect(store.isUpdatingProfile).toBe(false)
+
         finish()
 
         await expect(update).resolves.toBe(false)
         expect(store.user).toBeNull()
         expect(store.isAuthenticated).toBe(false)
         expect(store.isProfileUpdated).toBe(false)
+        expect(store.isUpdatingProfile).toBe(false)
+        expect(store.profileUpdateError).toBeNull()
+    })
+
+    describe('a save started before signing out and in again with the same token', () => {
+        const startSaving = async (body: unknown, status = 200) => {
+            const calls = fetchMock.mock.calls.length
+            let finish: () => void = () => {}
+            fetchMock.mockReturnValueOnce(
+                new Promise<void>(resolve => (finish = resolve)).then(() => jsonResponse(body, status))
+            )
+            const saving = store.updateProfile()
+            await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(calls + 1))
+
+            return { saving, finish: () => finish() }
+        }
+
+        const signInAgain = () => {
+            store.signOut()
+            localStorage.setItem('sessionToken', 'session-token')
+            signIn()
+        }
+
+        it.each([
+            ['a success', { success: true, user: { ...user, city: 'Томск' } }, 200],
+            ['a rejection', { success: false, reason: 'Нет доступа' }, 200],
+            ['a server error', {}, 500],
+            ['a rejected session', { message: 'Unauthorized' }, 401],
+        ])('does not touch the new session or its save when it ends with %s', async (_case, body, status) => {
+            signIn()
+            const previous = await startSaving(body, status)
+            signInAgain()
+            const formOfNewSession = store.profileForm
+            const current = await startSaving({ success: true, user: { ...user, city: 'Омск' } })
+
+            previous.finish()
+
+            await expect(previous.saving).resolves.toBe(false)
+            expect(store.isUpdatingProfile).toBe(true)
+            expect(store.isAuthenticated).toBe(true)
+            expect(store.user).toEqual(user)
+            expect(store.profileForm).toBe(formOfNewSession)
+            expect(store.profileUpdateError).toBeNull()
+            expect(store.isProfileUpdated).toBe(false)
+            expect(localStorage.getItem('sessionToken')).toBe('session-token')
+
+            current.finish()
+
+            await expect(current.saving).resolves.toBe(true)
+            expect(store.isUpdatingProfile).toBe(false)
+            expect(store.user?.city).toBe('Омск')
+            expect(store.isProfileUpdated).toBe(true)
+        })
     })
 
     it('counts every refill of the form, so the page can start it afresh', () => {
