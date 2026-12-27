@@ -7,22 +7,11 @@
 - [Макет (Figma)](https://www.figma.com/design/dTtlKirZNUvr9POVt2lcRA/Juniors-Bootcamp-UI-kit?node-id=40001233-3&p=f&t=yS76mJsfqSj7y66T-0)
 - [API](https://juniorsbootcamp.ru/api/rest/deliverys)
 
----
+Документ описывает план учебного проекта. Пункты недели 1 и таблица «Требования к качеству» обновлены под фактически выбранные инструменты, исходная редакция плана — в коммите `ed4a538` (файл `docs/bootkemp-delivery.md`). Чеклист спринта — шаблон для каждой фичи, а не отчёт о выполнении.
 
-## Стек технологий
-
-| Категория               | Инструменты                                                          |
-| ----------------------- | -------------------------------------------------------------------- |
-| **Основа**              | TypeScript, Vite, React                                              |
-| **Стили и UI**          | Tailwind CSS, tw-colors, shadcn                                      |
-| **Состояние и роутинг** | MobX, Wouter (альтернатива react-router-dom)                         |
-| **Сеть**                | ky + своя обёртка с интерцептором авторизации                        |
-| **i18n**                | i18n + ESLint-правило: нельзя писать текст в JSX без перевода        |
-| **Качество кода**       | Prettier, ESLint                                                     |
-| **CI/CD**               | GitHub Actions                                                       |
-| **Документация UI**     | Storybook + Loki (скриншотные тесты)                                 |
-| **Тестирование**        | Jest (утилиты), React Testing Library (компоненты), Playwright (e2e) |
-| **Инфра (позже)**       | Docker — техно-неделя в середине проекта                             |
+- Фактический ход работ и отличия от плана — [plan-and-results.md](plan-and-results.md).
+- Стек технологий — [README](../README.md#стек-технологий).
+- Текущий процесс веток, CI и деплоя — [ci-cd.md](ci-cd.md).
 
 ---
 
@@ -40,20 +29,22 @@
 
 ### Репозиторий и проект
 
-- [ ] Новый репозиторий на GitHub: доступы, code review
-- [ ] Vite + React + TypeScript, убрать лишний шаблонный код
-- [ ] Базовые Prettier/ESLint (можно перенести из прошлого проекта)
-- [ ] **Husky не настраиваем** — проверки в CI на GitHub Actions (в современных проектах гоняем проверки на удалённой машине, а не локально)
+- [x] Новый репозиторий на GitHub: доступы, code review
+- [x] Vite + React + TypeScript, убрать лишний шаблонный код
+- [x] Базовые Prettier/ESLint (можно перенести из прошлого проекта)
+- [x] **Husky не настраиваем** — проверки в CI на GitHub Actions (в современных проектах гоняем проверки на удалённой машине, а не локально)
 
 ### Инструменты в проекте
 
-- [ ] Storybook — витрина компонентов
-- [ ] Jest + RTL — [ролик для старта](https://www.youtube.com/watch?v=y2emL1fMRyY&t=2220s) (там же Hermione как аналог Playwright)
-- [ ] Wouter — 2–3 страницы и переходы между ними
-- [ ] i18n + ESLint против «голого» текста в JSX
-- [ ] shadcn + Tailwind + tw-colors — разобраться, зачем каждый инструмент
-- [ ] MobX store — отличия от Redux
-- [ ] Обёртка над **ky** + интерцептор для авторизованных запросов
+- [x] Storybook — витрина компонентов
+- [x] Vitest + React Testing Library — unit- и компонентные тесты рядом с кодом (`src/**/*.test.ts(x)`), запуск `npm test -- --run`
+- [x] Playwright — e2e-сценарии в `tests/*.spec.ts`, запуск `npm run test:e2e`
+- [x] Скриншотные тесты Storybook в Docker — `npm run test:visual`, подробности в [visual-tests.md](visual-tests.md)
+- [x] TanStack Router — 2–3 страницы и переходы между ними, файловые маршруты в `src/routes/`
+- [x] react-intl + ESLint против «голого» текста в JSX
+- [x] shadcn + Tailwind — разобраться, зачем каждый инструмент
+- [x] MobX store — отличия от Redux
+- [x] Обёртка над **ky** + хук `beforeRequest` для авторизованных запросов
 
 ---
 
@@ -85,12 +76,14 @@ feature/*  →  dev  →  main
 
 ## Требования к качеству
 
-| Что          | Как                   |
-| ------------ | --------------------- |
-| Компоненты   | Storybook             |
-| Компоненты   | React Testing Library |
-| Утилиты      | Jest (unit)           |
-| Фича целиком | Playwright (e2e)      |
+| Что          | Как                            |
+| ------------ | ------------------------------ |
+| Компоненты   | Storybook + скриншотные тесты  |
+| Компоненты   | Vitest + React Testing Library |
+| Утилиты      | Vitest (unit)                  |
+| Фича целиком | Playwright (e2e)               |
+
+Команды: `npm test` — Vitest в watch-режиме, `npm test -- --run` — однократный прогон, `npm run test:e2e` — Playwright, `npm run test:visual` — скриншотные тесты в Docker (подробности в [visual-tests.md](visual-tests.md)).
 
 Тесты можно вынести в отдельный PR после фичи, но **в `main` без тестов не мержим** — в прод только с покрытием.
 
