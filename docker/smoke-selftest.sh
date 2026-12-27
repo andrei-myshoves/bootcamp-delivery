@@ -47,6 +47,7 @@ expect() {
 }
 
 sed '/location \/api\//,/^    }/d' "$DIR/nginx/default.conf.template" >"$NO_API_TEMPLATE"
+chmod 644 "$NO_API_TEMPLATE"
 grep -q 'location /api/' "$NO_API_TEMPLATE" && { echo "FAIL: could not remove /api/ from the template" >&2; exit 1; }
 
 docker run -d --name "$NO_API" -p 18081:8080 \
