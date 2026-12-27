@@ -2,6 +2,8 @@
 
 Веб-приложение для расчёта стоимости доставки посылки и оформления заказа: от выбора городов и размера посылки до проверки данных, входа по одноразовому коду и редактирования профиля.
 
+![Delivery: расчёт доставки на desktop и выбор тарифа на телефоне](docs/images/readme-hero.jpg)
+
 ## О проекте
 
 Приложение сделано в рамках учебного проекта **Junior Bootcamp** сообщества Siberia Can Code:
@@ -58,7 +60,7 @@ src/
 ├── shared/      api (клиенты ky и DTO), lib (валидация, форматирование), assets, декораторы Storybook, утилиты тестов
 └── store/       MobX-сторы: RootStore, AuthStore, DeliveryCalculatorStore
 tests/           e2e-сценарии Playwright и setup unit-тестов Vitest
-docker/          конфигурация Nginx для образа и smoke-тест контейнера
+docker/          конфигурация Nginx для образа и скрипты проверки контейнера
 ```
 
 - **Данные и логика** живут в MobX-сторах, страницы получают их через `useStore`.
@@ -107,7 +109,9 @@ npm run dev
 ```bash
 docker build -t bootcamp-delivery:local .
 docker run -d --name delivery -p 8080:8080 bootcamp-delivery:local
+sh docker/wait-healthy.sh delivery 60
 sh docker/smoke-test.sh http://127.0.0.1:8080
+sh docker/smoke-test.sh http://127.0.0.1:8080 api-route
 docker rm -f delivery
 ```
 
@@ -115,7 +119,7 @@ docker rm -f delivery
 
 ## CI/CD
 
-- **Pull Request в `dev` или `main`** — линтеры, форматирование, unit-, компонентные и e2e-тесты, сборка, проверки Storybook, скриншотные тесты, сборка Docker-образа и smoke-тест контейнера.
+- **Pull Request в `dev` или `main`** — линтеры, форматирование, unit-, компонентные и e2e-тесты, сборка, проверки Storybook, скриншотные тесты, сборка Docker-образа, ожидание `healthy` и проверки контейнера, в том числе маршрутизации `/api/`.
 - **Push в `dev`** — сборка и копирование `dist` на dev-стенд https://dev.delivery.andreimushavets.tech.
 - **Push в `main`** — сборка и копирование `dist` на production https://delivery.andreimushavets.tech.
 

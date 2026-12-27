@@ -99,10 +99,19 @@ jobs:
             - name: Start container
               run: docker run -d --name delivery -p 8080:8080 bootcamp-delivery:ci
 
+            - name: Wait for the container to become healthy
+              run: sh docker/wait-healthy.sh delivery 60
+
             - name: Smoke test the container
               run: sh docker/smoke-test.sh http://127.0.0.1:8080
 
-            - name: Check the API proxy
+            - name: Check that /api/ is proxied, not served by the app
+              run: sh docker/smoke-test.sh http://127.0.0.1:8080 api-route
+
+            - name: Self-test the container checks
+              run: sh docker/smoke-selftest.sh bootcamp-delivery:ci
+
+            - name: Check the external API through the proxy (non-blocking)
               continue-on-error: true
               timeout-minutes: 2
               run: sh docker/smoke-test.sh http://127.0.0.1:8080 api

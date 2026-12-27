@@ -48,16 +48,49 @@ check_app() {
     expect_status /assets/missing.js 404
 }
 
+is_app_page() {
+    grep -q 'id="root"' "$1"
+}
+
+check_api_route() {
+    response=$(mktemp)
+    meta=$(curl -s --max-time 75 -o "$response" -w '%{http_code} %{content_type}' "$BASE_URL/api/v1/delivery/points" || true)
+    status=${meta%% *}
+    content_type=${meta#* }
+
+    if is_app_page "$response"; then
+        rm -f "$response"
+        fail "/api/v1/delivery/points returned the application's index.html: /api/ is not proxied"
+    fi
+    rm -f "$response"
+
+    [ "$status" != "000" ] || fail "/api/v1/delivery/points did not answer"
+    echo "ok: /api/ is not served by the app, it answered $status ${content_type:-without Content-Type}"
+}
+
 check_api() {
-    [ "$(status_of /api/v1/delivery/points)" = "200" ] || fail "/api/v1/delivery/points was not proxied to the API"
-    body_of /api/v1/delivery/points | grep -q '"points"' || fail "/api/v1/delivery/points returned no points"
-    echo "ok: /api/v1/delivery/points -> API"
+    response=$(mktemp)
+    meta=$(curl -s --max-time 10 -o "$response" -w '%{http_code} %{content_type}' "$BASE_URL/api/v1/delivery/points" || true)
+    status=${meta%% *}
+    content_type=${meta#* }
+    has_points=no
+    grep -q '"points"' "$response" && has_points=yes
+    rm -f "$response"
+
+    [ "$status" = "200" ] || fail "the API returned $status for /api/v1/delivery/points"
+    case "$content_type" in
+        *json*) ;;
+        *) fail "the API returned $content_type instead of JSON" ;;
+    esac
+    [ "$has_points" = "yes" ] || fail "the API response has no points"
+    echo "ok: the API returned the delivery points"
 }
 
 wait_until_healthy
 
 case "$MODE" in
     app) check_app ;;
+    api-route) check_api_route ;;
     api) check_api ;;
     *) fail "unknown mode $MODE" ;;
 esac
