@@ -81,11 +81,5 @@
         "vite": "^8.0.12",
         "vitest": "4.1.7",
         "wait-on": "^9.0.10"
-    },
-    "eslintConfig": {
-        "extends": [
-            "plugin:storybook/recommended",
-            "plugin:storybook/recommended"
-        ]
     }
 }

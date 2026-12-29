@@ -244,6 +244,46 @@ for (const viewport of mobileViewports) {
     })
 }
 
+test.describe('Signing out on desktop', () => {
+    test.use({ viewport: { width: 1440, height: 900 } })
+
+    test('a guest keeps the header but is not offered «Выйти»', async ({ page }) => {
+        await page.goto('/')
+
+        await expect(page.getByRole('banner')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'История' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Выйти' })).toHaveCount(0)
+    })
+
+    test('«Выйти» ends the session, opens the home page and the session stays ended after a reload', async ({
+        page,
+    }) => {
+        await page.route(SESSION_URL, route => route.fulfill({ json: { success: true, user } }))
+        await page.addInitScript(token => {
+            if (!sessionStorage.getItem('seeded')) {
+                localStorage.setItem('sessionToken', token)
+                sessionStorage.setItem('seeded', '1')
+            }
+        }, TOKEN)
+
+        await page.goto('/profile')
+        await expectProfile(page)
+
+        await page.getByRole('button', { name: 'Выйти' }).click()
+
+        await expect(page).toHaveURL('/')
+        await expect(page.getByRole('button', { name: 'Выйти' })).toHaveCount(0)
+        expect(await page.evaluate(() => localStorage.getItem('sessionToken'))).toBeNull()
+
+        await page.reload()
+        await expect(page.getByRole('banner')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Выйти' })).toHaveCount(0)
+
+        await page.getByRole('link', { name: 'Профиль' }).click()
+        await expect(page).toHaveURL('/sign-in')
+    })
+})
+
 test.describe('Profile access', () => {
     test('without a session the profile opens the sign-in', async ({ page }) => {
         await page.goto('/profile')

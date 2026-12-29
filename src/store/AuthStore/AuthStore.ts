@@ -13,13 +13,13 @@ import { clearSessionToken, readSessionToken, saveSessionToken } from '@/shared/
 import { formatPhoneInput, toApiPhone } from '@/shared/lib/phone-mask'
 import { type RequestError, toRequestError } from '@/store/DeliveryCalculatorStore/requestError'
 
-export interface SentOtp {
+interface SentOtp {
     phone: string
     retryDelay: number
     sentAt: number
 }
 
-export type SessionStatus = 'unknown' | 'checking' | 'authenticated' | 'anonymous' | 'unconfirmed'
+type SessionStatus = 'unknown' | 'checking' | 'authenticated' | 'anonymous' | 'unconfirmed'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -27,7 +27,7 @@ const OPTIONAL_USER_FIELDS = ['firstname', 'middlename', 'lastname', 'email', 'c
 
 const SESSION_REJECTED_STATUSES = new Set([401, 403])
 
-export const toUser = (value: unknown): User | null => {
+const toUser = (value: unknown): User | null => {
     if (!isRecord(value) || typeof value._id !== 'string' || !value._id || typeof value.phone !== 'string') {
         return null
     }
@@ -45,15 +45,17 @@ export const toUser = (value: unknown): User | null => {
     return user
 }
 
-export const toOtpCodeInput = (value: string): string => value.replace(/\D/g, '')
+const toOtpCodeInput = (value: string): string => value.replace(/\D/g, '')
 
-export const toProfileFields = (user: User): ProfileFields => ({
+const toProfileFields = (user: User): ProfileFields => ({
     firstname: user.firstname ?? '',
     middlename: user.middlename ?? '',
     lastname: user.lastname ?? '',
     email: user.email ?? '',
     city: user.city ?? '',
 })
+
+const EMPTY_PROFILE_FORM: ProfileFields = { firstname: '', middlename: '', lastname: '', email: '', city: '' }
 
 const trimProfileFields = (fields: ProfileFields): ProfileFields => ({
     firstname: fields.firstname.trim(),
@@ -76,12 +78,13 @@ export class AuthStore {
     user: User | null = null
     sessionStatus: SessionStatus = 'unknown'
 
-    profileForm: ProfileFields = { firstname: '', middlename: '', lastname: '', email: '', city: '' }
+    profileForm: ProfileFields = EMPTY_PROFILE_FORM
     isUpdatingProfile = false
     profileUpdateError: RequestError | null = null
     isProfileUpdated = false
     profileFormVersion = 0
     private sessionCheck: Promise<void> | null = null
+    private sessionGeneration = 0
 
     constructor() {
         makeAutoObservable(this)
@@ -133,6 +136,9 @@ export class AuthStore {
             return false
         }
 
+        const generation = this.sessionGeneration
+        const isCurrentSession = () => this.sessionGeneration === generation
+
         this.isRequestingOtp = true
         this.otpRequestError = null
 
@@ -141,7 +147,7 @@ export class AuthStore {
             const { retryDelay } = response
 
             return runInAction(() => {
-                if (toApiPhone(this.phone) !== phone) {
+                if (!isCurrentSession() || toApiPhone(this.phone) !== phone) {
                     return false
                 }
 
@@ -164,7 +170,7 @@ export class AuthStore {
             })
         } catch (error) {
             runInAction(() => {
-                if (toApiPhone(this.phone) === phone) {
+                if (isCurrentSession() && toApiPhone(this.phone) === phone) {
                     this.otpRequestError = toRequestError(error)
                 }
             })
@@ -172,7 +178,9 @@ export class AuthStore {
             return false
         } finally {
             runInAction(() => {
-                this.isRequestingOtp = false
+                if (isCurrentSession()) {
+                    this.isRequestingOtp = false
+                }
             })
         }
     }
@@ -192,6 +200,9 @@ export class AuthStore {
             return false
         }
 
+        const generation = this.sessionGeneration
+        const isCurrentSession = () => this.sessionGeneration === generation
+
         this.isConfirmingOtp = true
         this.confirmOtpError = null
 
@@ -201,6 +212,10 @@ export class AuthStore {
             const user = toUser(response.user)
 
             return runInAction(() => {
+                if (!isCurrentSession()) {
+                    return false
+                }
+
                 if (response.success && typeof token === 'string' && token.trim() && user) {
                     this.startSession(token, user)
 
@@ -217,7 +232,7 @@ export class AuthStore {
             })
         } catch (error) {
             runInAction(() => {
-                if (this.code === code) {
+                if (isCurrentSession() && this.code === code) {
                     this.confirmOtpError = toRequestError(error)
                 }
             })
@@ -225,7 +240,9 @@ export class AuthStore {
             return false
         } finally {
             runInAction(() => {
-                this.isConfirmingOtp = false
+                if (isCurrentSession()) {
+                    this.isConfirmingOtp = false
+                }
             })
         }
     }
@@ -254,7 +271,9 @@ export class AuthStore {
 
         const profile = trimProfileFields(this.profileForm)
         const token = readSessionToken()
-        const isSameSession = () => readSessionToken() === token && this.user?._id === user._id
+        const generation = this.sessionGeneration
+        const isSameSession = () =>
+            this.sessionGeneration === generation && readSessionToken() === token && this.user?._id === user._id
 
         this.isUpdatingProfile = true
         this.profileUpdateError = null
@@ -299,9 +318,28 @@ export class AuthStore {
             return false
         } finally {
             runInAction(() => {
-                this.isUpdatingProfile = false
+                if (this.sessionGeneration === generation) {
+                    this.isUpdatingProfile = false
+                }
             })
         }
+    }
+
+    signOut = () => {
+        this.sessionGeneration += 1
+        this.endSession()
+        this.sessionCheck = Promise.resolve()
+        this.isRequestingOtp = false
+        this.isConfirmingOtp = false
+        this.isUpdatingProfile = false
+        this.phone = ''
+        this.otpRequestError = null
+        this.sentOtp = null
+        this.code = ''
+        this.confirmOtpError = null
+        this.profileForm = EMPTY_PROFILE_FORM
+        this.profileUpdateError = null
+        this.isProfileUpdated = false
     }
 
     restoreSession = (): Promise<void> => {
@@ -325,6 +363,9 @@ export class AuthStore {
             return
         }
 
+        const generation = this.sessionGeneration
+        const isCheckedSession = () => this.sessionGeneration === generation && readSessionToken() === token
+
         runInAction(() => {
             this.sessionStatus = 'checking'
         })
@@ -334,7 +375,7 @@ export class AuthStore {
             const user = toUser(response.user)
 
             runInAction(() => {
-                if (readSessionToken() !== token) {
+                if (!isCheckedSession()) {
                     return
                 }
 
@@ -349,7 +390,7 @@ export class AuthStore {
             })
         } catch (error) {
             runInAction(() => {
-                if (readSessionToken() !== token) {
+                if (!isCheckedSession()) {
                     return
                 }
 

@@ -76,7 +76,7 @@ test.describe('Sign-in screen layout', () => {
         expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - 720)).toBeLessThanOrEqual(1)
 
         await expect(page.getByRole('img', { name: 'Delivery' })).toBeVisible()
-        await expect(page.getByRole('button', { name: 'Выйти' })).toHaveCount(0)
+        await expect(page.getByRole('banner')).toHaveCount(0)
         await expect(page.locator('footer')).toHaveCount(0)
     })
 
@@ -87,7 +87,7 @@ test.describe('Sign-in screen layout', () => {
             await page.goto(path)
             await expect(page.locator('main')).toBeVisible()
 
-            await expect(page.getByRole('button', { name: 'Выйти' })).toHaveCount(path === '/sign-in' ? 0 : 1)
+            await expect(page.getByRole('banner')).toHaveCount(path === '/sign-in' ? 0 : 1)
         }
     })
 
