@@ -1,34 +1,38 @@
-import type { TFunction } from 'i18next'
+import type { IntlShape } from 'react-intl'
 
 import type { OrderDraftField } from '@/store/DeliveryCalculatorStore/createOrderDto'
-import type { OrderSubmitError } from '@/store/DeliveryCalculatorStore/orderSubmitError'
+import type { OrderSubmitError } from '@/store/DeliveryCalculatorStore/requestError'
+import type { MessageId } from '@/app/i18n'
 
-const MISSING_FIELD_KEYS: Record<OrderDraftField, string> = {
-    package: 'orderSubmit.fields.package',
-    deliveryOption: 'orderSubmit.fields.deliveryOption',
-    fromCity: 'orderSubmit.fields.fromCity',
-    toCity: 'orderSubmit.fields.toCity',
-    recipient: 'orderSubmit.fields.recipient',
-    sender: 'orderSubmit.fields.sender',
-    pickupAddress: 'orderSubmit.fields.pickupAddress',
-    deliveryAddress: 'orderSubmit.fields.deliveryAddress',
-    payer: 'orderSubmit.fields.payer',
+const MISSING_FIELD_KEYS: Record<OrderDraftField, MessageId> = {
+    package: 'order.missingPackage',
+    deliveryOption: 'order.missingDeliveryOption',
+    fromCity: 'order.missingFromCity',
+    toCity: 'order.missingToCity',
+    recipient: 'order.missingRecipient',
+    sender: 'order.missingSender',
+    pickupAddress: 'order.missingPickupAddress',
+    deliveryAddress: 'order.missingDeliveryAddress',
+    payer: 'order.missingPayer',
 }
 
 /** Text shown above the «Продолжить» button when the order was not created. */
-export function getOrderSubmitErrorMessage(error: OrderSubmitError, t: TFunction): string {
+export function getOrderSubmitErrorMessage(error: OrderSubmitError, formatMessage: IntlShape['formatMessage']): string {
     switch (error.kind) {
         case 'missingData':
-            return t('orderSubmit.missingData', {
-                fields: error.fields.map(field => t(MISSING_FIELD_KEYS[field])).join(', '),
-            })
+            return formatMessage(
+                { id: 'order.missingData' },
+                {
+                    fields: error.fields.map(field => formatMessage({ id: MISSING_FIELD_KEYS[field] })).join(', '),
+                }
+            )
         case 'rejected':
             return error.reason
-                ? t('orderSubmit.rejected', { reason: error.reason })
-                : t('orderSubmit.rejectedWithoutReason')
+                ? formatMessage({ id: 'order.rejected' }, { reason: error.reason })
+                : formatMessage({ id: 'order.rejectedWithoutReason' })
         case 'server':
-            return t('orderSubmit.server')
+            return formatMessage({ id: 'order.serverError' })
         case 'network':
-            return t('orderSubmit.network')
+            return formatMessage({ id: 'common.networkError' })
     }
 }

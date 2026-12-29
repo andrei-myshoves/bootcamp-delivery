@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { X } from 'lucide-react'
 import { Navigate, useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { OrderDetailItem, OrderDetailsList, OrderTotal } from '@/components/checkout/OrderDetailsList'
 import { buildOrderSummaryRows } from '@/components/checkout/useOrderSummaryRows'
@@ -18,7 +18,7 @@ import { formatPrice } from '@/shared/lib/order-format'
 const OrderCreatedSuccessPage = () => {
     const { deliveryCalculatorStore } = useStore()
     const navigate = useNavigate()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
 
     const { lastOrder } = deliveryCalculatorStore
 
@@ -27,7 +27,7 @@ const OrderCreatedSuccessPage = () => {
         return <Navigate to="/" replace />
     }
 
-    const rows = buildOrderSummaryRows(lastOrder, t, { includePayer: true })
+    const rows = buildOrderSummaryRows(lastOrder, formatMessage, { includePayer: true })
 
     // Order status needs authorization (GET /delivery/orders); until it exists the status buttons open the profile.
     const handleStatusClick = () => {
@@ -46,7 +46,7 @@ const OrderCreatedSuccessPage = () => {
                     variant="wrapper"
                     className="bg-transparent"
                     size="icon"
-                    aria-label={t('orderCreatedSuccess.closeAriaLabel')}
+                    aria-label={formatMessage({ id: 'common.close' })}
                     onClick={handleHomeClick}
                 >
                     <X className="size-6" />
@@ -60,16 +60,18 @@ const OrderCreatedSuccessPage = () => {
                     <img src={SuccessIconDesktop} alt="" aria-hidden className="hidden size-14 lg:block" />
 
                     <div className="flex flex-col gap-1">
-                        <h1 className="text-2xl leading-8 font-bold">{t('orderCreatedSuccess.title')}</h1>
-                        <p className="text-base leading-6 font-medium">{t('orderCreatedSuccess.description')}</p>
+                        <h1 className="text-2xl leading-8 font-bold">{formatMessage({ id: 'order.createdTitle' })}</h1>
+                        <p className="text-base leading-6 font-medium">
+                            {formatMessage({ id: 'order.createdDescription' })}
+                        </p>
                     </div>
                 </header>
 
                 <div data-testid="order-created-success-details" className="hidden w-full flex-col gap-4 lg:flex">
-                    <h2 className="text-2xl leading-8 font-bold">{t('recipient.order')}</h2>
+                    <h2 className="text-2xl leading-8 font-bold">{formatMessage({ id: 'order.summary' })}</h2>
 
                     <dl>
-                        <OrderDetailItem label={t('orderCreatedSuccess.orderNumber')} value={lastOrder.id} />
+                        <OrderDetailItem label={formatMessage({ id: 'order.number' })} value={lastOrder.id} />
                     </dl>
 
                     {/* Figma: columns as wide as their content, 40px apart. */}
@@ -77,24 +79,24 @@ const OrderCreatedSuccessPage = () => {
 
                     <hr className="bg-secondary h-px rounded-full border-0" />
 
-                    <OrderTotal label={t('orderReview.total')} value={formatPrice(lastOrder.price)} />
+                    <OrderTotal label={formatMessage({ id: 'common.total' })} value={formatPrice(lastOrder.price)} />
 
                     <p className="text-muted-foreground text-base leading-6 font-medium">
-                        {t('orderCreatedSuccess.smsNote')}
+                        {formatMessage({ id: 'order.smsNote' })}
                     </p>
                 </div>
 
                 <div className="flex w-full flex-col gap-4 lg:w-99.5">
                     <Button variant="secondary" size="large" className="hidden lg:flex" onClick={handleStatusClick}>
-                        {t('orderCreatedSuccess.status')}
+                        {formatMessage({ id: 'order.status' })}
                     </Button>
 
                     <Button size="large" className="lg:hidden" onClick={handleStatusClick}>
-                        {t('orderCreatedSuccess.viewStatus')}
+                        {formatMessage({ id: 'order.viewStatus' })}
                     </Button>
 
                     <Button size="large" className="hidden lg:flex" onClick={handleHomeClick}>
-                        {t('orderCreatedSuccess.home')}
+                        {formatMessage({ id: 'navigation.home' })}
                     </Button>
                 </div>
             </div>

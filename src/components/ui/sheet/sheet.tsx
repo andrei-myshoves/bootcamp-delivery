@@ -39,12 +39,12 @@ function SheetContent({
     side = 'right',
     desktopSide,
     showCloseButton = true,
+    closeLabel,
     ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
     side?: 'top' | 'right' | 'bottom' | 'left'
     desktopSide?: 'top' | 'right' | 'bottom' | 'left'
-    showCloseButton?: boolean
-}) {
+} & ({ showCloseButton: false; closeLabel?: never } | { showCloseButton?: true; closeLabel: string })) {
     const [isDesktop, setIsDesktop] = React.useState(false)
 
     React.useEffect(() => {
@@ -90,7 +90,7 @@ function SheetContent({
                             className="absolute top-3 right-3 rounded-md p-2 opacity-70 transition-opacity hover:opacity-100"
                         >
                             <XIcon className="size-4" />
-                            <span className="sr-only">Close</span>
+                            <span className="sr-only">{closeLabel}</span>
                         </button>
                     </SheetPrimitive.Close>
                 )}

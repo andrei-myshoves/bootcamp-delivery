@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { seedDraft } from './referenceData'
 
 const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспресс-доставка', type: 'express' }
 
@@ -6,6 +7,7 @@ const expressOption = { id: 'express', price: 78000, days: 1, name: 'Экспр�
 const completeDraft: Record<string, unknown> = {
     deliveryOptions: [expressOption],
     selectedDeliveryOption: expressOption,
+    calculatedPackageId: 'envelope',
     fromCity: { id: '1', name: 'Москва', latitude: 55.7558, longitude: 37.6173 },
     toCity: { id: '2', name: 'Санкт-Петербург', latitude: 59.9343, longitude: 30.3351 },
     recipient: { lastName: 'Климов', firstName: 'Алексей', middleName: 'Алексеевич', phone: '+7 999 999 99 99' },
@@ -17,17 +19,7 @@ const completeDraft: Record<string, unknown> = {
 const withoutKey = (draft: Record<string, unknown>, key: string) =>
     Object.fromEntries(Object.entries(draft).filter(([draftKey]) => draftKey !== key))
 
-const seed = async (page: Page, draft: Record<string, unknown>) => {
-    await page.goto('/')
-    await page.evaluate(values => {
-        localStorage.clear()
-
-        for (const [key, value] of Object.entries(values)) {
-            // The app stores plain strings (the payer) as-is and everything else as JSON.
-            localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value))
-        }
-    }, draft)
-}
+const seed = seedDraft
 
 const detailValue = (page: Page, label: string) =>
     page

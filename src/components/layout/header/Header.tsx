@@ -1,18 +1,29 @@
 import { History, User } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { observer } from 'mobx-react-lite'
+import { useIntl } from 'react-intl'
+import { useNavigate } from '@tanstack/react-router'
 
+import { AppLink } from '@/components/AppLink/AppLink'
 import { Button } from '@/components/ui/button/Button'
+import { useStore } from '@/hooks/useStore'
 import { Logo } from './Logo'
 import LogOutIcon from '@/shared/assets/LogOutIcon.svg'
 
-import i18n from '@/app/i18n'
 import { cn } from '@/shared/lib/utils'
 interface HeaderProps {
     className?: string
-    children?: ReactNode
 }
 
-export function Header({ className }: HeaderProps) {
+export const Header = observer(function Header({ className }: HeaderProps) {
+    const { formatMessage } = useIntl()
+    const { authStore } = useStore()
+    const navigate = useNavigate()
+
+    const handleSignOut = async () => {
+        await navigate({ to: '/' })
+        authStore.signOut()
+    }
+
     return (
         <header
             className={cn(
@@ -23,20 +34,28 @@ export function Header({ className }: HeaderProps) {
             <Logo />
 
             <div className="flex items-center">
-                <Button variant="wrapper" size="icon" aria-label="History">
+                <Button variant="wrapper" size="icon" aria-label={formatMessage({ id: 'navigation.history' })}>
                     <History size={18} />
                 </Button>
 
-                <Button variant="wrapper" size="icon" className="ml-4" aria-label="Profile">
+                <AppLink
+                    to="/profile"
+                    variant="wrapper"
+                    size="icon"
+                    className="ml-4"
+                    aria-label={formatMessage({ id: 'navigation.profile' })}
+                >
                     <User size={18} />
-                </Button>
+                </AppLink>
 
-                <Button variant="primary" aria-label="Logout" className="ml-6">
-                    <span>{i18n.t('header.exit')}</span>
+                {authStore.isAuthenticated && (
+                    <Button className="ml-6 h-10 px-6" onClick={handleSignOut}>
+                        <span>{formatMessage({ id: 'navigation.signOut' })}</span>
 
-                    <img src={LogOutIcon} alt="" aria-hidden className="size-4" />
-                </Button>
+                        <img src={LogOutIcon} alt="" aria-hidden className="size-4" />
+                    </Button>
+                )}
             </div>
         </header>
     )
-}
+})

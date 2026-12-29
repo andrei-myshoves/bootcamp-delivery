@@ -17,6 +17,18 @@ Object.defineProperty(window, 'matchMedia', {
     }),
 })
 
+class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+
+Object.defineProperty(window, 'ResizeObserver', {
+    configurable: true,
+    writable: true,
+    value: ResizeObserverStub,
+})
+
 afterEach(() => {
     cleanup()
 })

@@ -1,9 +1,9 @@
-import type { TFunction } from 'i18next'
-import { useTranslation } from 'react-i18next'
+import type { IntlShape } from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import { useStore } from '@/hooks/useStore'
 import { formatAddress, formatPerson } from '@/shared/lib/order-format'
-import type { AddressData, Payer, RecipientData } from '@/store/DeliveryCalculatorStore'
+import type { AddressData, Payer, RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 import { PAYER_LABEL_KEYS } from './checkoutSteps'
 import type { OrderSummaryRow } from './OrderSummaryCard'
@@ -29,27 +29,34 @@ export interface OrderSummaryData {
 /** Rows «Тип доставки», «Получатель», «Отправитель», both addresses and optionally the payer, in Figma order. */
 export function buildOrderSummaryRows(
     data: OrderSummaryData,
-    t: TFunction,
+    formatMessage: IntlShape['formatMessage'],
     { includePayer = false }: OrderSummaryRowsOptions = {}
 ): OrderSummaryRow[] {
-    const fillFields = t('recipient.fillFields')
+    const fillFields = formatMessage({ id: 'common.fillFields' })
+    const cityLabel = (city: string) => city && formatMessage({ id: 'address.city' }, { city })
 
     const rows: OrderSummaryRow[] = [
-        { label: t('recipient.deliveryType'), value: data.deliveryOptionName ?? t('recipient.notSelected') },
-        { label: t('recipient.recipient'), value: formatPerson(data.recipient) || fillFields },
-        { label: t('sender.sender'), value: formatPerson(data.sender) || fillFields },
         {
-            label: t('pickupAddress.pickupAddress'),
-            value: formatAddress(data.pickupAddress, data.fromCityName) || fillFields,
+            label: formatMessage({ id: 'deliveryOption.type' }),
+            value: data.deliveryOptionName ?? formatMessage({ id: 'common.notSelected' }),
+        },
+        { label: formatMessage({ id: 'person.recipient' }), value: formatPerson(data.recipient) || fillFields },
+        { label: formatMessage({ id: 'person.sender' }), value: formatPerson(data.sender) || fillFields },
+        {
+            label: formatMessage({ id: 'address.pickup' }),
+            value: formatAddress(data.pickupAddress, cityLabel(data.fromCityName)) || fillFields,
         },
         {
-            label: t('deliveryAddress.deliveryAddress'),
-            value: formatAddress(data.deliveryAddress, data.toCityName) || fillFields,
+            label: formatMessage({ id: 'address.delivery' }),
+            value: formatAddress(data.deliveryAddress, cityLabel(data.toCityName)) || fillFields,
         },
     ]
 
     if (includePayer) {
-        rows.push({ label: t('deliveryPayment.whoPays'), value: t(PAYER_LABEL_KEYS[data.payer]) })
+        rows.push({
+            label: formatMessage({ id: 'order.payer' }),
+            value: formatMessage({ id: PAYER_LABEL_KEYS[data.payer] }),
+        })
     }
 
     return rows
@@ -61,7 +68,7 @@ export function buildOrderSummaryRows(
  */
 export function useOrderSummaryRows(options: OrderSummaryRowsOptions = {}): OrderSummaryRow[] {
     const { deliveryCalculatorStore } = useStore()
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
 
     const { selectedDeliveryOption, recipient, sender, pickupAddress, deliveryAddress, fromCity, toCity, payer } =
         deliveryCalculatorStore
@@ -73,11 +80,11 @@ export function useOrderSummaryRows(options: OrderSummaryRowsOptions = {}): Orde
             sender,
             pickupAddress,
             deliveryAddress,
-            fromCityName: fromCity.name,
-            toCityName: toCity.name,
+            fromCityName: fromCity?.name ?? '',
+            toCityName: toCity?.name ?? '',
             payer,
         },
-        t,
+        formatMessage,
         options
     )
 }

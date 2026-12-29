@@ -1,5 +1,5 @@
 import { ChevronRight, House } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { useIntl } from 'react-intl'
 
 import { CHECKOUT_BREADCRUMB_KEYS } from './checkoutSteps'
 
@@ -12,14 +12,14 @@ interface CheckoutBreadcrumbsProps {
 const Separator = () => <ChevronRight className="text-muted-foreground size-4" aria-hidden />
 
 export function CheckoutBreadcrumbs({ step, className }: CheckoutBreadcrumbsProps) {
-    const { t } = useTranslation()
+    const { formatMessage } = useIntl()
 
-    const crumbs = CHECKOUT_BREADCRUMB_KEYS.slice(0, step).map(key => t(key))
+    const crumbs = CHECKOUT_BREADCRUMB_KEYS.slice(0, step).map(key => formatMessage({ id: key }))
     const currentCrumb = crumbs.at(-1)
     const previousCrumbs = crumbs.slice(0, -1)
 
     return (
-        <nav aria-label={t('checkout.breadcrumbAriaLabel')} className={className}>
+        <nav aria-label={formatMessage({ id: 'order.breadcrumbsLabel' })} className={className}>
             {/* Each separator stays with the crumb before it, so a wrap never leaves a «›» at the start of a line (Figma). */}
             <ol className="flex min-h-9 flex-wrap items-center gap-2 px-3 text-sm">
                 <li className="flex items-center gap-2">

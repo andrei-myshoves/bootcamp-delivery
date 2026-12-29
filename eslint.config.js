@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import storybook from 'eslint-plugin-storybook'
-import i18next from 'eslint-plugin-i18next'
+import formatjs from 'eslint-plugin-formatjs'
 import prettier from 'eslint-config-prettier'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
@@ -23,10 +23,6 @@ export default defineConfig([
             prettier,
         ],
 
-        plugins: {
-            i18next,
-        },
-
         rules: {
             'react-refresh/only-export-components': [
                 'warn',
@@ -34,17 +30,36 @@ export default defineConfig([
                     allowConstantExport: true,
                 },
             ],
-            'i18next/no-literal-string': [
-                'warn',
-                {
-                    markupOnly: false,
-                },
-            ],
         },
 
         languageOptions: {
             ecmaVersion: 2020,
             globals: globals.browser,
+        },
+    },
+
+    {
+        files: ['src/**/*.tsx'],
+        ignores: ['**/*.test.tsx', '**/*.stories.tsx'],
+
+        plugins: {
+            formatjs,
+        },
+
+        rules: {
+            'formatjs/no-literal-string-in-jsx': [
+                'error',
+                {
+                    props: {
+                        include: [
+                            [
+                                '*',
+                                '{alt,label,placeholder,title,subtitle,description,heading,caption,tooltip,text,message,*Title,*Label,*Text,*Message,aria-valuetext,aria-roledescription}',
+                            ],
+                        ],
+                    },
+                },
+            ],
         },
     },
 ])

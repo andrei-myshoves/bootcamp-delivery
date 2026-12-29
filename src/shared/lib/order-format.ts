@@ -1,4 +1,4 @@
-import type { AddressData, RecipientData } from '@/store/DeliveryCalculatorStore'
+import type { AddressData, RecipientData } from '@/store/DeliveryCalculatorStore/DeliveryCalculatorStore'
 
 const KOPECKS_IN_RUBLE = 100
 
@@ -17,19 +17,17 @@ export const formatPerson = (person: RecipientData) => {
 }
 
 /**
- * «г. Город, улица, дом, квартира»; empty parts are skipped.
+ * «город, улица, дом, квартира», where the city comes already labelled («г. Москва»); empty parts are skipped.
  * An address without street, house and apartment gives '' even when the city is known.
  */
-export const formatAddress = (address: AddressData, cityName?: string) => {
+export const formatAddress = (address: AddressData, cityLabel?: string) => {
     const addressParts = [address.street, address.house, address.apartment].filter(Boolean)
 
     if (addressParts.length === 0) {
         return ''
     }
 
-    const cityPart = cityName ? `г. ${cityName}` : ''
-
-    return [cityPart, ...addressParts].filter(Boolean).join(', ')
+    return [cityLabel, ...addressParts].filter(Boolean).join(', ')
 }
 
 /**
